@@ -4,7 +4,7 @@ db:
 	docker rm -f 01blogdb
 	docker run --name 01blogdb \
   	-e POSTGRES_USER=abenramd \
-  	-e POSTGRES_PASSWORD=01blog \
+  	-e POSTGRES_PASSWORD=Spo@01blog \
   	-e POSTGRES_DB=blogdb \
   	-p 5432:5432 \
   	-d postgres:15
