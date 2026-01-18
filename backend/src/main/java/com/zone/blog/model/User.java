@@ -1,6 +1,7 @@
 package com.zone.blog.model;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import org.hibernate.annotations.GenericGenerator;
 
@@ -14,10 +15,10 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Data;
 
+@Data
 @Entity
 @Table(name = "users")
-@Data
-public class User {
+public class User{
 
     @Id
     @GeneratedValue(generator = "uuid")
@@ -25,8 +26,8 @@ public class User {
             name = "uuid",
             strategy = "org.hibernate.id.UUIDGenerator"
     )
-    @Column(updatable = false, nullable = false)
-    private String id;
+    @Column(columnDefinition = "UUID",updatable = false, nullable = false)
+    private UUID id;
 
     @Column(unique = true, nullable = false, length = 20)
     private String username;
@@ -43,11 +44,17 @@ public class User {
     @Column(nullable = false)
     private String password;
 
-    private String profileImage;
+    private String avatar;
+
+    private String cover;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Status status;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -57,6 +64,9 @@ public class User {
         this.createdAt = LocalDateTime.now();
         if (this.role == null) {
             this.role = Role.USER;
+        }
+        if (this.status == null) {
+            this.status = Status.ACTIVE;
         }
     }
 }
