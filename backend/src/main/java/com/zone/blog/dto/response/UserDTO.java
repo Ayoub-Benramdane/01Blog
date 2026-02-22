@@ -1,11 +1,15 @@
 package com.zone.blog.dto.response;
 
-import lombok.Data;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.zone.blog.model.Role;
+import com.zone.blog.model.Status;
+
+import lombok.Data;
+
 @Data
-public class User {
+public class UserDTO {
     private UUID id;
     private String username;
     private String email;
@@ -13,15 +17,14 @@ public class User {
     private String lastname;
     private String avatar;
     private String cover;
-    private String role;
-    private String status;
+    private Role role;
+    private String bio;
+    private Status status;
     private LocalDateTime createdAt;
     private int followersCount;
     private int followingCount;
-    private int commentsCount;
-    private int likesCount;
     private int notificationsCount;
     private int postsCount;
+    private boolean isMe;
     private boolean isFollowing;
-    private boolean isFollowedBy;
 }
