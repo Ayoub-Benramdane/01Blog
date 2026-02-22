@@ -3,12 +3,12 @@ package com.zone.blog.service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -16,54 +16,92 @@ public class FileStorageService {
 
     private final Path avatarStorageLocation;
     private final Path coverStorageLocation;
-    private final Path postStorageLocation;
+    private final Path postImageStorageLocation;
+    private final Path postVideoStorageLocation;
 
-    public FileStorageService() {
-        this.avatarStorageLocation = Paths.get("../frontend/public/avatars").toAbsolutePath().normalize();
-        this.coverStorageLocation = Paths.get("../frontend/public/covers").toAbsolutePath().normalize();
-        this.postStorageLocation = Paths.get("../frontend/public/posts").toAbsolutePath().normalize();
+    private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
+            "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif");
+
+    private static final Set<String> ALLOWED_VIDEO_TYPES = Set.of(
+            "video/mp4", "video/webm");
+
+    public FileStorageService(@Value("${file.upload-dir}") String uploadDir) {
+        Path baseLocation = Path.of(uploadDir).toAbsolutePath().normalize();
+
+        this.avatarStorageLocation = baseLocation.resolve("avatars");
+        this.coverStorageLocation = baseLocation.resolve("covers");
+        this.postImageStorageLocation = baseLocation.resolve("posts/images");
+        this.postVideoStorageLocation = baseLocation.resolve("posts/videos");
 
         try {
             Files.createDirectories(this.avatarStorageLocation);
             Files.createDirectories(this.coverStorageLocation);
-            Files.createDirectories(this.postStorageLocation);
-        } catch (Exception ex) {
-            throw new RuntimeException("Could not create the directory where the uploaded files will be stored.", ex);
+        
+            Files.createDirectories(this.postImageStorageLocation);
+            Files.createDirectories(this.postVideoStorageLocation);
+        } catch (IOException e) {
+            throw new com.zone.blog.exception.StorageException("FILE_STORAGE_INIT_ERROR", "Could not create storage directories", e);
         }
     }
 
     public String storeFile(MultipartFile file, String type) {
-        String fileName = StringUtils.cleanPath(file.getOriginalFilename());
-        
+
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("File is empty");
+        }
+
+        if (file.getSize() > MAX_FILE_SIZE) {
+            throw new IllegalArgumentException("File exceeds maximum allowed size");
+        }
+
+        String contentType = file.getContentType();
+        if (contentType == null) {
+            throw new IllegalArgumentException("Invalid file type");
+        }
+
+        // Validation by type
+        switch (type.toLowerCase()) {
+            case "avatar", "cover", "post" -> {
+                if (ALLOWED_IMAGE_TYPES.contains(contentType)) break;
+                if ("post".equalsIgnoreCase(type) && ALLOWED_VIDEO_TYPES.contains(contentType)) break;
+                throw new IllegalArgumentException("Unsupported file type");
+            }
+            default -> throw new IllegalArgumentException("Invalid upload category");
+        }
+
         try {
-            if (fileName.contains("..")) {
-                throw new RuntimeException("Invalid file path: " + fileName);
-            }
+            String extension = getSafeExtension(file.getOriginalFilename());
+            String newFileName = UUID.randomUUID().toString() + "." + extension;
 
-            String fileExtension = "";
-            if (fileName.contains(".")) {
-                fileExtension = fileName.substring(fileName.lastIndexOf("."));
-            }
-
-            String newFileName = UUID.randomUUID().toString() + fileExtension;
-
-            Path targetLocation;
-            switch (type.toLowerCase()) {
-                case "cover":
-                    targetLocation = this.coverStorageLocation.resolve(newFileName);
-                    break;
-                case "post":
-                    targetLocation = this.postStorageLocation.resolve(newFileName);
-                    break;
-                default:
-                    targetLocation = this.avatarStorageLocation.resolve(newFileName);
-            }
+            Path targetLocation = switch (type.toLowerCase()) {
+                case "cover" -> coverStorageLocation.resolve(newFileName);
+                case "post" -> ALLOWED_VIDEO_TYPES.contains(contentType)
+                        ? postVideoStorageLocation.resolve(newFileName)
+                        : postImageStorageLocation.resolve(newFileName);
+                default -> avatarStorageLocation.resolve(newFileName);
+            };
 
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
 
             return newFileName;
-        } catch (IOException ex) {
-            throw new RuntimeException("Could not store file " + fileName + ". Please try again!", ex);
+
+        } catch (IOException e) {
+            throw new com.zone.blog.exception.StorageException("FILE_STORE_ERROR", "Could not store file", e);
         }
+    }
+
+    private String getSafeExtension(String filename) {
+        if (filename == null || !filename.contains(".")) {
+            throw new IllegalArgumentException("Invalid file name");
+        }
+        String ext = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase();
+
+        // Only allow letters and numbers in extension
+        if (!ext.matches("^[a-z0-9]+$")) {
+            throw new IllegalArgumentException("Invalid file extension");
+        }
+        return ext;
     }
 }
