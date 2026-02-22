@@ -22,7 +22,7 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
-    @Value("${jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}")
+    @Value("${jwt.secret}")
     private String secretKey;
 
     @Value("${jwt.expiration:86400000}")
@@ -40,7 +40,7 @@ public class JwtService {
     public String generateToken(UserDetails userDetails) {
         Map<String, Object> extraClaims = new HashMap<>();
         if (userDetails instanceof User) {
-            extraClaims.put("role", ((User) userDetails).getRole().name());
+            extraClaims.put("roles", ((User) userDetails).getRole().name());
             extraClaims.put("userId", ((User) userDetails).getId().toString());
         }
 
@@ -65,7 +65,7 @@ public class JwtService {
         return Jwts.builder()
                 .setClaims(extraClaims)
                 .setSubject(userDetails.getUsername())
-                .claim("role", role)
+                .claim("roles", role)
                 .claim("status", userDetails.isAccountNonLocked() ? "ACTIVE" : "LOCKED")
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
