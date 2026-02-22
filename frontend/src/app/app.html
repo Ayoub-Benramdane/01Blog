@@ -1,1 +1,5 @@
-<router-outlet />
+<app-navbar *ngIf="showNav" [showSearch]="true"></app-navbar>
+
+<div class="page-content" [class.with-nav]="showNav">
+  <router-outlet></router-outlet>
+</div>
