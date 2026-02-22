@@ -338,6 +338,93 @@ form {
   flex-shrink: 0;
 }
 
+/* Bio Input */
+.input-group.bio {
+  margin-bottom: 20px;
+}
+
+.input-group label[for="bio"] {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+}
+
+.input-wrapper textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #1f2937;
+  background: #ffffff;
+  transition: all 0.3s ease;
+  outline: none;
+  resize: vertical;
+  min-height: 100px;
+  max-height: 150px;
+}
+
+.input-wrapper textarea:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+}
+
+.input-wrapper textarea.error-input {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+.input-wrapper textarea::placeholder {
+  color: #9ca3af;
+}
+
+/* Character Limit */
+.bio-char-limit {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 8px;
+}
+
+.bio-char-limit .remaining-characters {
+  font-weight: 600;
+  color: #374151;
+}
+
+/* Error message for bio field */
+.error-message.bio-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #ef4444;
+  animation: slideDown 0.3s ease;
+}
+
+.error-message.bio-error svg {
+  flex-shrink: 0;
+}
+
+.error-message.bio-error span {
+  font-weight: 600;
+  color: #ef4444;
+}
+
+/* Responsive - Adjust for smaller screens */
+@media (max-width: 640px) {
+  .input-wrapper textarea {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+
+  .bio-char-limit {
+    font-size: 11px;
+  }
+}
+
 /* Backend Error */
 .backend-error {
   display: flex;

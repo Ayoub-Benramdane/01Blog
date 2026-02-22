@@ -2,13 +2,15 @@ import { Component, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { AppDialogService } from '../../services/dialog.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 import {
   FormBuilder,
   Validators,
   AbstractControl,
   ReactiveFormsModule,
-  FormGroup
+  FormGroup,
 } from '@angular/forms';
 import { HttpClient, HttpClientModule } from '@angular/common/http';
 
@@ -17,10 +19,9 @@ import { HttpClient, HttpClientModule } from '@angular/common/http';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, HttpClientModule, RouterModule],
   templateUrl: './register.html',
-  styleUrls: ['./register.css']
+  styleUrls: ['./register.css'],
 })
-export class Register {
-
+export class RegisterComponent {
   registerForm!: FormGroup;
   errorMessage: string = '';
   submitted: boolean = false;
@@ -28,18 +29,38 @@ export class Register {
   selectedFile!: File;
   loading: boolean = false;
 
-  constructor(private fb: FormBuilder, private http: HttpClient, private router: Router, private cd: ChangeDetectorRef, private authService: AuthService) {
-    this.registerForm = this.fb.group({
-      username: ['', [Validators.required, Validators.maxLength(20)]],
-      email: ['', [Validators.required, Validators.email]],
-      firstname: ['', Validators.required],
-      lastname: ['', Validators.required],
-      password: ['', Validators.required],
-      confirmationPassword: ['', Validators.required],
-      role: ['USER'],
-      status: ['ACTIVE']
-    }, { validators: this.passwordMatchValidator });
-
+  constructor(
+    private fb: FormBuilder,
+    private http: HttpClient,
+    private router: Router,
+    private cdr: ChangeDetectorRef,
+    private authService: AuthService,
+    private dialog: AppDialogService,
+    private snackBar: MatSnackBar,
+  ) {
+    this.registerForm = this.fb.group(
+      {
+        username: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(10)]],
+        email: [
+          '',
+          [
+            Validators.required,
+            Validators.email,
+            Validators.minLength(10),
+            Validators.maxLength(50),
+          ],
+        ],
+        firstname: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(15)]],
+        lastname: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(15)]],
+        bio: ['', [Validators.maxLength(160)]],
+        password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(20)]],
+        confirmationPassword: [
+          '',
+          [Validators.required, Validators.minLength(8), Validators.maxLength(20)],
+        ],
+      },
+      { validators: this.passwordMatchValidator },
+    );
   }
 
   get f() {
@@ -55,17 +76,22 @@ export class Register {
   onAvatarSelected(event: any) {
     this.avatarFile = event.target.files[0];
     const reader = new FileReader();
-    reader.onload = () => this.avatarPreview = reader.result;
+    reader.onload = () => {
+      this.avatarPreview = reader.result;
+      this.cdr.detectChanges();
+    };
     reader.readAsDataURL(this.avatarFile);
   }
 
   onCoverSelected(event: any) {
     this.coverFile = event.target.files[0];
     const reader = new FileReader();
-    reader.onload = () => this.coverPreview = reader.result;
+    reader.onload = () => {
+      this.coverPreview = reader.result;
+      this.cdr.detectChanges();
+    };
     reader.readAsDataURL(this.coverFile);
   }
-
 
   passwordMatchValidator(control: AbstractControl) {
     const p = control.get('password')?.value;
@@ -81,8 +107,8 @@ export class Register {
     this.errorMessage = '';
     const formData = new FormData();
 
-    Object.entries(this.registerForm.value).forEach(
-      ([key, value]) => formData.append(key, value as string)
+    Object.entries(this.registerForm.value).forEach(([key, value]) =>
+      formData.append(key, value as string),
     );
 
     if (this.avatarFile) {
@@ -94,7 +120,7 @@ export class Register {
     }
 
     this.authService.register(formData).subscribe({
-      next: (res) => {        
+      next: (res) => {
         if (res.error) {
           console.log('Registration failed', res);
           this.errorMessage = res.error;
@@ -103,19 +129,45 @@ export class Register {
           console.log('User registered');
           this.navigateToLogin();
         }
-        this.cd.detectChanges();
+        this.cdr.detectChanges();
       },
       error: (err) => {
-        this.loading = false;
-        if (typeof err.error === 'object') {
-          const messages = Object.values(err.error);
-          this.errorMessage = messages[0] as string;
+        if (err.status === 400) {
+          this.errorMessage =
+            err.error.password ||
+            err.error.confirmationPassword ||
+            err.error.username ||
+            err.error.email ||
+            err.error.firstname ||
+            err.error.lastname ||
+            'Registration failed. Please check your input.';
+          this.loading = false;
+        } else if (err.status === 429) {
+          this.snackBar.open('Too many requests. Please try again later.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
         } else {
-          this.errorMessage = err.error || 'An error occurred. Please try again.';
+          this.loading = false;
+          let errorMsg = 'An error occurred. Please try again.';
+          if (typeof err.error === 'object') {
+            console.log("hhhhhhhhhh", err);
+            
+            errorMsg = err.error.message || Object.values(err.error)[0] as string            
+          } else {
+            errorMsg = err.error || 'An error occurred. Please try again.';
+          }
+          this.dialog
+            .open({
+              title: 'Registration Failed',
+              message: errorMsg,
+              type: 'confirmation',
+              confirmText: 'OK',
+            })
+            .subscribe();
         }
-        this.cd.detectChanges();
-        console.error(" Login error", this.errorMessage);
-      }
+        this.cdr.detectChanges();
+      },
     });
   }
   navigateToLogin() {
