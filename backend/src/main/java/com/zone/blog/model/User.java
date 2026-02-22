@@ -3,13 +3,12 @@ package com.zone.blog.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import org.hibernate.annotations.GenericGenerator;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
@@ -21,11 +20,7 @@ import lombok.Data;
 public class User{
 
     @Id
-    @GeneratedValue(generator = "uuid")
-    @GenericGenerator(
-            name = "uuid",
-            strategy = "org.hibernate.id.UUIDGenerator"
-    )
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(columnDefinition = "UUID",updatable = false, nullable = false)
     private UUID id;
 
@@ -48,6 +43,8 @@ public class User{
 
     private String cover;
 
+    private String bio;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
@@ -65,8 +62,6 @@ public class User{
         if (this.role == null) {
             this.role = Role.USER;
         }
-        if (this.status == null) {
-            this.status = Status.ACTIVE;
-        }
+        this.status = Status.ACTIVE;
     }
 }

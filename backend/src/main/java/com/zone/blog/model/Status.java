@@ -4,6 +4,10 @@ public enum Status {
     ACTIVE,
     INACTIVE,
     DELETED,
+    BANNED,
     HIDDEN,
-    BANNED
+    PENDING,
+    RESOLVED,
+    UNREAD,
+    READ
 }
