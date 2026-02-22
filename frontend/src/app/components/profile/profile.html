@@ -1,0 +1,845 @@
+<div class="profile-container">
+  <!-- Profile Content -->
+  <div class="profile-bg">
+    <div class="bg-image"></div>
+    <main class="profile-content" #profileContent>
+      <!-- Loading State -->
+      <div class="loading-container" *ngIf="profileLoading">
+        <div class="spinner"></div>
+      </div>
+
+      <!-- Profile Data -->
+      <div class="profile-wrapper" *ngIf="!profileLoading && user">
+        <!-- Cover & Avatar Section -->
+        <div class="profile-header">
+          <div class="cover-photo">
+            <img
+              [src]="coverPreview || user()?.cover || 'ui/default-cover.png'"
+              alt="Cover photo"
+              class="cover-photo-img"
+            />
+
+            <!-- Hidden file input -->
+            <input
+              type="file"
+              #coverInput
+              accept="image/*"
+              hidden
+              (change)="onCoverSelected($event)"
+            />
+
+            <!-- Edit cover button (only for own profile) -->
+            <button class="edit-cover-btn" *ngIf="isOwnProfile" (click)="coverInput.click()">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                ></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span>Change Cover</span>
+            </button>
+          </div>
+
+          <div class="profile-info-section">
+            <div class="avatar-container">
+              <img
+                [src]="avatarPreview || user()?.avatar || 'ui/default-avatar.png'"
+                alt="Profile avatar"
+                class="profile-avatar"
+              />
+
+              <!-- Hidden file input -->
+              <input
+                type="file"
+                #avatarInput
+                accept="image/*"
+                hidden
+                (change)="onAvatarSelected($event)"
+              />
+
+              <!-- Button triggers file input -->
+              <button class="edit-avatar-btn" *ngIf="isOwnProfile" (click)="avatarInput.click()">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                  ></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+              </button>
+            </div>
+
+            <div class="profile-details">
+              <div class="name-section">
+                <h1>{{ user()?.firstname }} {{ user()?.lastname }}</h1>
+                <span class="username">@{{ user()?.username }}</span>
+                <span
+                  class="status-badge"
+                  [class.active]="user()?.status === 'ACTIVE'"
+                  [class.banned]="user()?.status === 'BANNED'"
+                >
+                  {{ user()?.status }}
+                </span>
+              </div>
+
+              <div class="profile-actions">
+                <!-- Own Profile Actions -->
+                <a routerLink="/profile/settings" class="link-edit">
+                  <button class="btn-edit" *ngIf="isOwnProfile" (click)="openEditProfileModal()">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    <span>Edit Profile</span>
+                  </button>
+                </a>
+                <!-- Other User Actions -->
+                <ng-container *ngIf="!isOwnProfile">
+                  <button class="btn-follow" *ngIf="!isFollowing" (click)="followUser()">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <line x1="19" y1="8" x2="19" y2="14"></line>
+                      <line x1="22" y1="11" x2="16" y2="11"></line>
+                    </svg>
+                    <span>Follow</span>
+                  </button>
+
+                  <button class="btn-unfollow" *ngIf="isFollowing" (click)="unfollowUser()">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <line x1="17" y1="11" x2="23" y2="11"></line>
+                    </svg>
+                    <span>Unfollow</span>
+                  </button>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats Section -->
+        <div class="stats-section">
+          <div class="stat-item" (click)="showPostsTab()">
+            <span class="stat-number">{{ user()?.postsCount }}</span>
+            <span class="stat-label">Posts</span>
+          </div>
+          <div class="stat-item" (click)="openFollowersModal()">
+            <span class="stat-number">{{ user()?.followersCount }}</span>
+            <span class="stat-label">Followers</span>
+          </div>
+          <div class="stat-item" (click)="openFollowingModal()">
+            <span class="stat-number">{{ user()?.followingCount }}</span>
+            <span class="stat-label">Following</span>
+          </div>
+        </div>
+
+        <!-- Bio Section -->
+        <div class="bio-section" *ngIf="user()?.bio">
+          <h3>About</h3>
+          <p>{{ user()?.bio }}</p>
+        </div>
+
+        <!-- Additional Info -->
+        <div class="info-section" *ngIf="user()?.email || user()?.createdAt">
+          <div class="info-item" *ngIf="user()?.email">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+              ></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span>{{ user()?.email }}</span>
+          </div>
+          <div class="info-item" *ngIf="user()?.createdAt">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span>Joined {{ user()?.createdAt | date: 'MMMM yyyy' }}</span>
+          </div>
+        </div>
+
+        <!-- Tabs Section -->
+        <div class="tabs-container">
+          <div class="tabs-header">
+            <button
+              class="tab-btn"
+              [class.active]="activeTab === 'posts'"
+              (click)="switchTab('posts')"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              <span>Posts</span>
+            </button>
+            <button
+              class="tab-btn"
+              [class.active]="activeTab === 'media'"
+              (click)="switchTab('media')"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>Media</span>
+            </button>
+            <button
+              *ngIf="isOwnProfile"
+              class="tab-btn"
+              [class.active]="activeTab === 'likes'"
+              (click)="switchTab('likes')"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                ></path>
+              </svg>
+              <span>Likes</span>
+            </button>
+            <button
+              *ngIf="isOwnProfile"
+              class="tab-btn"
+              [class.active]="activeTab === 'bookmarks'"
+              (click)="switchTab('bookmarks')"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Bookmarks</span>
+            </button>
+          </div>
+
+          <div class="tabs-content">
+            <!-- Posts Loading -->
+            <div class="posts-loading" *ngIf="postsLoading">
+              <div class="spinner"></div>
+            </div>
+
+            <!-- Posts Tab -->
+            <div class="posts-grid" *ngIf="activeTab === 'posts' && !postsLoading">
+              <div
+                class="post-card"
+                *ngFor="let post of userPosts(); trackBy: trackByPostId"
+                (click)="goToPost(post.id)"
+              >
+                <!-- Reuse post card from home -->
+                <div class="post-header">
+                  <a
+                    [routerLink]="['/profile', post.author.username]"
+                    (click)="$event.stopPropagation()"
+                    class="author-name"
+                  >
+                    <div class="post-author">
+                      <img
+                        [src]="post.author.avatar || 'ui/default-avatar.png'"
+                        alt="Author avatar"
+                        class="avatar-lg"
+                      />
+                      <div class="author-info">
+                        {{ post.author.firstname }} {{ post.author.lastname }}
+                        <span class="author-username">@{{ post.author.username }}</span>
+                        <span class="post-time">{{ post.createdAt | timeAgo }}</span>
+                      </div>
+                    </div>
+                  </a>
+                </div>
+
+                <div class="post-content">
+                  <h3 *ngIf="post.title">{{ post.title }}</h3>
+                  <p>{{ post.content }}</p>
+                </div>
+
+                <!-- Categories -->
+                <div class="post-categories" *ngIf="post.categories && post.categories.length > 0">
+                  <span
+                    class="category-badge"
+                    *ngFor="let category of post.categories"
+                    [style.color]="category.color"
+                    [style.background]="category.background"
+                  >
+                    {{ category.icon }} {{ category.name }}
+                  </span>
+                </div>
+
+                <!-- Single Media (New Structure) -->
+                <div class="post-media-single" *ngIf="post.media && post.media.length === 1">
+                  <img
+                    *ngIf="post.media[0].type === 'IMAGE'"
+                    [src]="post.media[0].url"
+                    alt="Post image"
+                  />
+                  <video
+                    *ngIf="post.media[0].type === 'VIDEO'"
+                    [src]="post.media[0].url"
+                    controls
+                  ></video>
+                </div>
+
+                <!-- Multiple Media (New Structure) -->
+                <div class="post-media" *ngIf="post.media && post.media.length > 1">
+                  <ng-container *ngFor="let item of post.media; let i = index">
+                    <ng-container *ngIf="i < 4">
+                      <div class="media-item">
+                        <img *ngIf="item.type === 'IMAGE'" [src]="item.url" alt="Post image" />
+
+                        <video *ngIf="item.type === 'VIDEO'" [src]="item.url" controls></video>
+
+                        <div class="overlay" *ngIf="i === 3 && post.media.length > 4">
+                          +{{ post.media.length - 4 }}
+                        </div>
+                      </div>
+                    </ng-container>
+                  </ng-container>
+                </div>
+
+                <!-- Post Stats -->
+                <div class="post-stats">
+                  <span class="stat-item"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      [attr.fill]="post.isLiked ? 'currentColor' : 'none'"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                      ></path>
+                    </svg>
+                    {{ post.likesCount || 0 }} likes</span
+                  >
+                  <span class="stat-item"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                      ></path>
+                    </svg>
+                    {{ post.commentsCount || 0 }} comments</span
+                  >
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div class="empty-state" *ngIf="userPosts().length === 0 && !postsLoading">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="80"
+                  height="80"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+                <h3>No posts yet</h3>
+                <p *ngIf="isOwnProfile">Share your first post with the world!</p>
+                <p *ngIf="!isOwnProfile && !isFollowing">Follow this user to see their posts.</p>
+                <p *ngIf="isFollowing">This user hasn't posted anything yet.</p>
+              </div>
+
+              <!-- Load More -->
+              <div class="load-more" *ngIf="hasMore && !postsLoading && activeTab === 'posts'">
+                <button type="button" (click)="loadMore(activeTab)" class="load-more-btn">
+                  Load More Posts
+                </button>
+              </div>
+            </div>
+
+            <!-- Media Tab -->
+            <div class="media-grid" *ngIf="activeTab === 'media'">
+              <div
+                class="media-item"
+                *ngFor="let media of userMedia"
+                (click)="openMediaModal(media)"
+              >
+                <img *ngIf="media.type === 'IMAGE'" [src]="media.url" alt="Media" />
+                <video *ngIf="media.type === 'VIDEO'" [src]="media.url"></video>
+                <div class="media-overlay">
+                  <svg
+                    *ngIf="media.type === 'VIDEO'"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="40"
+                    height="40"
+                    viewBox="0 0 24 24"
+                    fill="white"
+                    stroke="white"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div class="empty-state" *ngIf="userMedia.length === 0">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="80"
+                  height="80"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                <h3>No media yet</h3>
+                <p>Photos and videos will appear here</p>
+              </div>
+            </div>
+
+            <!-- Likes Tab -->
+            <div class="posts-grid" *ngIf="activeTab === 'likes' && isOwnProfile && !postsLoading">
+              <div
+                class="post-card"
+                *ngFor="let post of likedPosts(); trackBy: trackByPostId"
+                (click)="goToPost(post.id)"
+              >
+                <!-- Reuse post card from home -->
+                <div class="post-header">
+                  <a
+                    [routerLink]="['/profile', post.author.username]"
+                    (click)="$event.stopPropagation()"
+                    class="author-name"
+                  >
+                    <div class="post-author">
+                      <img
+                        [src]="post.author.avatar || 'ui/default-avatar.png'"
+                        alt="Author avatar"
+                        class="avatar-lg"
+                      />
+                      <div class="author-info">
+                        {{ post.author.firstname }} {{ post.author.lastname }}
+                        <span class="author-username">@{{ post.author.username }}</span>
+                        <span class="post-time">{{ post.createdAt | timeAgo }}</span>
+                      </div>
+                    </div>
+                  </a>
+                </div>
+
+                <div class="post-content">
+                  <h3 *ngIf="post.title">{{ post.title }}</h3>
+                  <p>{{ post.content }}</p>
+                </div>
+
+                <!-- Categories -->
+                <div class="post-categories" *ngIf="post.categories && post.categories.length > 0">
+                  <span
+                    class="category-badge"
+                    *ngFor="let category of post.categories"
+                    [style.color]="category.color"
+                    [style.background]="category.background"
+                  >
+                    {{ category.icon }} {{ category.name }}
+                  </span>
+                </div>
+
+                <!-- Single Media (New Structure) -->
+                <div class="post-media-single" *ngIf="post.media && post.media.length === 1">
+                  <img
+                    *ngIf="post.media[0].type === 'IMAGE'"
+                    [src]="post.media[0].url"
+                    alt="Post image"
+                  />
+                  <video
+                    *ngIf="post.media[0].type === 'VIDEO'"
+                    [src]="post.media[0].url"
+                    controls
+                  ></video>
+                </div>
+
+                <!-- Multiple Media (New Structure) -->
+                <div class="post-media" *ngIf="post.media && post.media.length > 1">
+                  <ng-container *ngFor="let item of post.media; let i = index">
+                    <ng-container *ngIf="i < 4">
+                      <div class="media-item">
+                        <img *ngIf="item.type === 'IMAGE'" [src]="item.url" alt="Post image" />
+
+                        <video *ngIf="item.type === 'VIDEO'" [src]="item.url" controls></video>
+
+                        <div class="overlay" *ngIf="i === 3 && post.media.length > 4">
+                          +{{ post.media.length - 4 }}
+                        </div>
+                      </div>
+                    </ng-container>
+                  </ng-container>
+                </div>
+
+                <!-- Post Stats -->
+                <div class="post-stats">
+                  <span class="stat-item"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      [attr.fill]="post.isLiked ? 'currentColor' : 'none'"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                      ></path>
+                    </svg>
+                    {{ post.likesCount || 0 }} likes</span
+                  >
+                  <span class="stat-item"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                      ></path>
+                    </svg>
+                    {{ post.commentsCount || 0 }} comments</span
+                  >
+                </div>
+              </div>
+
+              <!-- Load More -->
+              <div class="load-more" *ngIf="hasMore && !postsLoading && activeTab === 'likes'">
+                <button type="button" (click)="loadMore(activeTab)" class="load-more-btn">
+                  Load More Posts
+                </button>
+              </div>
+
+              <div class="empty-state" *ngIf="likedPosts().length === 0">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="80"
+                  height="80"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                  ></path>
+                </svg>
+                <h3>No likes yet</h3>
+                <p>Liked posts will appear here</p>
+              </div>
+            </div>
+
+            <!--Bookmark Tab-->
+            <div
+              class="posts-grid"
+              *ngIf="activeTab === 'bookmarks' && isOwnProfile && !postsLoading"
+            >
+              <div
+                class="post-card"
+                *ngFor="let post of bookmarkedPosts(); trackBy: trackByPostId"
+                (click)="goToPost(post.id)"
+              >
+                <!-- Reuse post card from home -->
+                <div class="post-header">
+                  <a
+                    [routerLink]="['/profile', post.author.username]"
+                    (click)="$event.stopPropagation()"
+                    class="author-name"
+                  >
+                    <div class="post-author">
+                      <img
+                        [src]="post.author.avatar || 'ui/default-avatar.png'"
+                        alt="Author avatar"
+                        class="avatar-lg"
+                      />
+                      <div class="author-info">
+                        {{ post.author.firstname }} {{ post.author.lastname }}
+                        <span class="author-username">@{{ post.author.username }}</span>
+                        <span class="post-time">{{ post.createdAt | timeAgo }}</span>
+                      </div>
+                    </div>
+                  </a>
+                </div>
+
+                <div class="post-content">
+                  <h3 *ngIf="post.title">{{ post.title }}</h3>
+                  <p>{{ post.content }}</p>
+                </div>
+
+                <!-- Categories -->
+                <div class="post-categories" *ngIf="post.categories && post.categories.length > 0">
+                  <span
+                    class="category-badge"
+                    *ngFor="let category of post.categories"
+                    [style.color]="category.color"
+                    [style.background]="category.background"
+                  >
+                    {{ category.icon }} {{ category.name }}
+                  </span>
+                </div>
+
+                <!-- Single Media (New Structure) -->
+                <div class="post-media-single" *ngIf="post.media && post.media.length === 1">
+                  <img
+                    *ngIf="post.media[0].type === 'IMAGE'"
+                    [src]="post.media[0].url"
+                    alt="Post image"
+                  />
+                  <video
+                    *ngIf="post.media[0].type === 'VIDEO'"
+                    [src]="post.media[0].url"
+                    controls
+                  ></video>
+                </div>
+
+                <!-- Multiple Media (New Structure) -->
+                <div class="post-media" *ngIf="post.media && post.media.length > 1">
+                  <ng-container *ngFor="let item of post.media; let i = index">
+                    <ng-container *ngIf="i < 4">
+                      <div class="media-item">
+                        <img *ngIf="item.type === 'IMAGE'" [src]="item.url" alt="Post image" />
+
+                        <video *ngIf="item.type === 'VIDEO'" [src]="item.url" controls></video>
+
+                        <div class="overlay" *ngIf="i === 3 && post.media.length > 4">
+                          +{{ post.media.length - 4 }}
+                        </div>
+                      </div>
+                    </ng-container>
+                  </ng-container>
+                </div>
+
+                <!-- Post Stats -->
+                <div class="post-stats">
+                  <span class="stat-item"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      [attr.fill]="post.isLiked ? 'currentColor' : 'none'"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                      ></path>
+                    </svg>
+                    {{ post.likesCount || 0 }} likes</span
+                  >
+                  <span class="stat-item"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                      ></path>
+                    </svg>
+                    {{ post.commentsCount || 0 }} comments</span
+                  >
+                </div>
+              </div>
+
+              <!-- Load More -->
+              <div class="load-more" *ngIf="hasMore && !postsLoading && activeTab === 'bookmarks'">
+                <button type="button" (click)="loadMore(activeTab)" class="load-more-btn">
+                  Load More Posts
+                </button>
+              </div>
+
+              <div class="empty-state" *ngIf="bookmarkedPosts().length === 0">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="80"
+                  height="80"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <h3>No bookmarks yet</h3>
+                <p>Bookmarked posts will appear here</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <app-followers
+    *ngIf="showFollowersModal"
+    [profileUsername]="user()?.username"
+    [activeTab]="followersActiveTab"
+    (closed)="closeFollowersModal()"
+    (tabChanged)="onFollowersTabChanged($event)"
+  ></app-followers>
+  <app-followers
+    *ngIf="showFollowingModal"
+    [profileUsername]="user()?.username"
+    [activeTab]="followingActiveTab"
+    (closed)="closeFollowingModal()"
+    (tabChanged)="onFollowingTabChanged($event)"
+  ></app-followers>
+</div>

@@ -1,0 +1,53 @@
+/* Container of the dialog */
+:host {
+  display: block;
+  font-family: 'Roboto', sans-serif;
+}
+
+/* Make the input field full width */
+.full-width {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Style the message paragraph */
+mat-dialog-content p {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  color: #555;
+}
+
+/* Dialog title */
+mat-dialog-title {
+  font-size: 20px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  color: #222;
+}
+
+/* Buttons container */
+mat-dialog-actions {
+  margin-top: 24px;
+}
+
+/* Cancel button style */
+button[mat-button] {
+  color: #555;
+}
+
+/* Confirm button style */
+button[mat-raised-button] {
+  background-color: #1976d2;
+  color: white;
+}
+
+button[mat-raised-button]:hover {
+  background-color: #1565c0;
+}
+
+/* Optional: responsive width */
+@media (max-width: 480px) {
+  :host ::ng-deep .mat-dialog-container {
+    width: 90% !important;
+  }
+}

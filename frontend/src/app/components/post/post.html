@@ -1,0 +1,480 @@
+<div class="post-page-container">
+  <!-- Loading State -->
+  <div class="post-bg">
+    <div class="bg-image"></div>
+    <div class="loading-container" *ngIf="loading">
+      <div class="spinner"></div>
+    </div>
+
+    <!-- Post Content -->
+    <main class="post-content" *ngIf="!loading && post">
+      <div class="content-wrapper">
+        <!-- Back Button -->
+        <button class="back-btn" (click)="goBack()">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Back</span>
+        </button>
+
+        <!-- Main Post Card -->
+        <div class="post-card-main">
+          <!-- Post Header -->
+          <div class="post-header">
+            <div class="post-author">
+              <img
+                [src]="post().author.avatar || 'ui/default-avatar.png'"
+                alt="Author avatar"
+                class="avatar-lg"
+              />
+              <div class="author-info">
+                <a [routerLink]="['/profile', post().author.username]" class="author-name">
+                  {{ post().author.firstname }} {{ post().author.lastname }}
+                </a>
+                <span class="author-username">@{{ post().author.username }}</span>
+                <span class="post-time">{{ post().createdAt | timeAgo }}</span>
+              </div>
+            </div>
+
+            <div class="post-menu" (click)="togglePostMenu()">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="1"></circle>
+                <circle cx="12" cy="5" r="1"></circle>
+                <circle cx="12" cy="19" r="1"></circle>
+              </svg>
+
+              <!-- Post Menu Dropdown -->
+              <div class="post-menu-dropdown" *ngIf="showPostMenu">
+                <a class="menu-item" *ngIf="isAuthor" (click)="editPost(post())">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                  </svg>
+                  <span>Edit post</span>
+                </a>
+                <a class="menu-item danger" *ngIf="isAuthor" (click)="deletePost()">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path
+                      d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                    ></path>
+                  </svg>
+                  <span>Delete post</span>
+                </a>
+                <a class="menu-item" *ngIf="!isAuthor" (click)="reportPost()">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                    <line x1="4" y1="22" x2="4" y2="15"></line>
+                  </svg>
+                  <span>Report post</span>
+                </a>
+                <a class="menu-item" (click)="copyLink()">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                  </svg>
+                  <span>Copy link</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Post Title -->
+          <div class="post-title" *ngIf="post().title">
+            <h1>{{ post().title }}</h1>
+          </div>
+
+          <!-- Post Content -->
+          <div class="post-body">
+            <p>{{ post().content }}</p>
+          </div>
+
+          <!-- Categories -->
+          <div class="post-categories" *ngIf="post().categories && post().categories.length > 0">
+            <span
+              class="category-tag"
+              *ngFor="let category of post().categories"
+              [style.color]="category.color"
+              [style.background]="category.background"
+            >
+              {{ category.name }} {{ category.icon }}
+            </span>
+          </div>
+
+          <!-- Post Media -->
+          <div class="post-media-single" *ngIf="post().media && post().media.length === 1">
+            <img
+              *ngIf="post().media[0].type === 'IMAGE'"
+              [src]="post().media[0].url"
+              alt="Post image"
+            />
+            <video
+              *ngIf="post().media[0].type === 'VIDEO'"
+              [src]="post().media[0].url"
+              controls
+            ></video>
+          </div>
+
+          <!-- Multiple Media -->
+          <div class="post-media" *ngIf="post().media && post().media.length > 1">
+            <ng-container *ngFor="let item of post().media">
+              <img
+                *ngIf="item.type === 'IMAGE'"
+                [src]="item.url"
+                alt="Post image"
+                (click)="openMediaViewer(item.url, 'IMAGE')"
+              />
+              <video *ngIf="item.type === 'VIDEO'" [src]="item.url" controls></video>
+            </ng-container>
+          </div>
+
+          <!-- Post Stats -->
+          <div class="post-stats-detailed">
+            <div class="stat-group" (click)="showLikesModal()">
+              <span class="stat-number">{{ post().likesCount || 0 }}</span>
+              <span class="stat-label">{{ post().likesCount === 1 ? 'Like' : 'Likes' }}</span>
+            </div>
+            <div class="stat-group">
+              <span class="stat-number">{{ post().commentsCount || 0 }}</span>
+              <span class="stat-label">{{
+                post().commentsCount === 1 ? 'Comment' : 'Comments'
+              }}</span>
+            </div>
+            <div class="stat-group">
+              <span class="stat-number">{{ post().viewsCount || 0 }}</span>
+              <span class="stat-label">View{{ post().viewsCount === 1 ? '' : 's' }}</span>
+            </div>
+          </div>
+
+          <!-- Post Actions -->
+          <div class="post-actions-main">
+            <button class="action-btn" [class.active]="post().isLiked" (click)="toggleLike()">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                [attr.fill]="post().isLiked ? 'currentColor' : 'none'"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                ></path>
+              </svg>
+              <span>{{ post().isLiked ? 'Liked' : 'Like' }}</span>
+            </button>
+            <button class="action-btn" (click)="focusCommentInput()">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Comment</span>
+            </button>
+            <button class="action-btn" (click)="sharePost()">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+              <span>Share</span>
+            </button>
+            <button class="action-btn" (click)="bookmarkPost()">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                [attr.fill]="post().isBookmarked ? 'currentColor' : 'none'"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>Save</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="comments-container">
+          <div class="comments-header">
+            <h2>Comments ({{ comments.length }})</h2>
+          </div>
+
+          <!-- Add Comment -->
+          <div class="add-comment-main">
+            <img
+              [src]="currentUser()?.avatar || 'ui/default-avatar.png'"
+              alt="Your avatar"
+              class="avatar-md"
+            />
+            <div class="comment-input-wrapper">
+              <textarea
+                #commentInput
+                placeholder="Write a comment..."
+                [(ngModel)]="commentText"
+                rows="1"
+                (input)="autoResizeTextarea($event)"
+                (keydown.enter)="onCommentKeyDown($event)"
+              ></textarea>
+              <div class="comment-actions">
+                <button class="emoji-btn">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                    <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                    <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                  </svg>
+                </button>
+                <button class="send-btn" [disabled]="!commentText.trim()" (click)="addComment()">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comments List -->
+          <div class="comments-list" *ngIf="comments.length > 0">
+            <div class="comment-item" *ngFor="let comment of comments">
+              <img
+                [src]="comment.author.avatar || 'ui/default-avatar.png'"
+                alt="Commenter avatar"
+                class="avatar-md"
+              />
+              <div class="comment-content-wrapper">
+                <div class="comment-bubble">
+                  <div class="comment-header">
+                    <a [routerLink]="['/profile', comment.author.username]" class="comment-author">
+                      {{ comment.author.firstname }} {{ comment.author.lastname }}
+                    </a>
+                    <span class="comment-username">@{{ comment.author.username }}</span>
+                  </div>
+                  <p class="comment-text">{{ comment.content }}</p>
+                </div>
+                <div class="comment-footer">
+                  <span class="comment-time">{{ comment.createdAt | timeAgo }}</span>
+                  <button class="comment-action-btn" (click)="likeComment(comment)">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      [attr.fill]="comment.isLiked ? 'currentColor' : 'none'"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                      ></path>
+                    </svg>
+                    <span *ngIf="comment.likesCount > 0">{{ comment.likesCount }}</span>
+                  </button>
+                  <button class="comment-action-btn" (click)="replyToComment(comment)">
+                    Reply
+                  </button>
+                  <button
+                    class="comment-action-btn"
+                    *ngIf="comment.author.id === currentUser()?.id"
+                    (click)="deleteComment(comment)"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div class="empty-comments" *ngIf="comments.length === 0">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="64"
+              height="64"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <h3>No comments yet</h3>
+            <p>Be the first to comment on this post!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar - Related Posts -->
+      <aside class="sidebar" *ngIf="relatedPosts.length > 0">
+        <h3>More from {{ post().author.username }}</h3>
+        <div class="related-posts">
+          <a
+            *ngFor="let relatedPost of relatedPosts"
+            [routerLink]="['/post', relatedPost.id]"
+            class="related-post-card"
+          >
+            <img
+              *ngIf="relatedPost.media[0].url"
+              [src]="relatedPost.media[0].url"
+              alt="Post thumbnail"
+              class="related-post-thumb"
+            />
+            <div class="related-post-info">
+              <h4>{{ relatedPost.title || 'Untitled Post' }}</h4>
+              <p>
+                {{ relatedPost.content | slice: 0 : 80
+                }}{{ relatedPost.content.length > 80 ? '...' : '' }}
+              </p>
+              <span class="related-post-stats">
+                {{ relatedPost.likesCount }} likes · {{ relatedPost.commentsCount }} comments
+              </span>
+            </div>
+          </a>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Error State -->
+    <div class="error-container" *ngIf="!loading && !post">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="80"
+        height="80"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <h2>Post not found</h2>
+      <p>The post you're looking for doesn't exist or has been removed.</p>
+      <button class="btn-primary" routerLink="/home">Go to Home</button>
+    </div>
+
+    <app-create-post
+      *ngIf="showCreatePostModal"
+      [currentUser]="currentUser()"
+      [postToEdit]="selectedPostToEdit"
+      (postSaved)="onPostSaved($event)"
+      (modalClosed)="closeCreatePostModal()"
+    ></app-create-post>
+  </div>
+</div>

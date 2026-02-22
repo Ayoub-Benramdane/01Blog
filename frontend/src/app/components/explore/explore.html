@@ -1,0 +1,411 @@
+<div class="explore-container">
+  <div class="explore-bg">
+    <div class="bg-image"></div>
+    <!-- Explore Content -->
+    <main class="explore-content">
+      <div class="content-wrapper">
+        <!-- Page Header -->
+        <div class="page-header">
+          <div class="header-content">
+            <h1>Explore</h1>
+            <p>Discover amazing content from the community</p>
+          </div>
+          <div class="header-icon">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+          <button
+            class="filter-tab"
+            [class.active]="activeFilter === 'all'"
+            (click)="setFilter('all')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            <span>All Posts</span>
+          </button>
+
+          <button
+            class="filter-tab"
+            [class.active]="activeFilter === 'trending'"
+            (click)="setFilter('trending')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+              <polyline points="17 6 23 6 23 12"></polyline>
+            </svg>
+            <span>Trending</span>
+          </button>
+
+          <button
+            class="filter-tab"
+            [class.active]="activeFilter === 'latest'"
+            (click)="setFilter('latest')"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>Latest</span>
+          </button>
+        </div>
+
+        <!-- Categories -->
+        <div class="categories-section">
+          <h3>Categories</h3>
+          <div class="categories-list">
+            <button
+              class="category-chip"
+              [class.active]="selectedCategory === null"
+              (click)="selectCategory(null)"
+            >
+              All
+            </button>
+            <button
+              *ngFor="let category of categories"
+              class="category-chip"
+              [class.active]="selectedCategory === category.id"
+              (click)="selectCategory(category.id)"
+            >
+              {{ category.name }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading-container" *ngIf="loading">
+          <div class="loading-skeleton" *ngFor="let item of [1, 2, 3, 4]">
+            <div class="skeleton-post">
+              <div class="skeleton-header">
+                <div class="skeleton-avatar"></div>
+                <div class="skeleton-text-group">
+                  <div class="skeleton-text skeleton-name"></div>
+                  <div class="skeleton-text skeleton-date"></div>
+                </div>
+              </div>
+              <div class="skeleton-content"></div>
+              <div class="skeleton-image"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Posts Grid -->
+        <div class="posts-grid" *ngIf="!loading && posts.length > 0">
+          <div class="post-card" *ngFor="let post of posts">
+            <!-- Post Header -->
+            <div class="post-header">
+              <div class="post-author">
+                <img
+                  [src]="post.author.avatar || 'ui/default-avatar.png'"
+                  alt="Author avatar"
+                  class="avatar-md"
+                />
+                <div class="author-info">
+                  <a [routerLink]="['/profile', post.author.username]" class="author-name">
+                    {{ post.author.firstname }} {{ post.author.lastname }}
+                  </a>
+                  <span class="post-time">{{ post.createdAt | timeAgo }}</span>
+                </div>
+              </div>
+
+              <div class="post-menu" (click)="togglePostMenu(post.id)">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="1"></circle>
+                  <circle cx="12" cy="5" r="1"></circle>
+                  <circle cx="12" cy="19" r="1"></circle>
+                </svg>
+
+                <div class="post-menu-dropdown" *ngIf="activePostMenu === post.id">
+                  <a
+                    class="menu-item"
+                    *ngIf="post.author.id === currentUser.id"
+                    (click)="editPost(post)"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    <span>Edit</span>
+                  </a>
+                  <a
+                    class="menu-item danger"
+                    *ngIf="post.author.id === currentUser?.id"
+                    (click)="deletePost(post.id)"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path
+                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                      ></path>
+                    </svg>
+                    <span>Delete</span>
+                  </a>
+                  <a class="menu-item" *ngIf="post.author.id !== currentUser?.id">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                      <line x1="4" y1="22" x2="4" y2="15"></line>
+                    </svg>
+                    <span>Report</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Post Title -->
+            <div class="post-title" *ngIf="post.title">
+              <h3>{{ post.title }}</h3>
+            </div>
+
+            <!-- Post Content -->
+            <div class="post-content">
+              <p>{{ post.content | slice: 0 : 200 }}{{ post.content.length > 200 ? '...' : '' }}</p>
+            </div>
+
+            <!-- Post Media -->
+            <div
+              class="post-media-single"
+              *ngIf="post.media && !post.media"
+              [routerLink]="['/post', post.id]"
+            >
+              <!-- <img *ngIf="post.media[0].type === 'IMAGE'" [src]="post.media[0].url" alt="Post image" />
+              <video *ngIf="post.media[0].type === 'VIDEO'" [src]="post.media[0].url"></video>
+              <div class="media-overlay" *ngIf="post.media[0].type === 'VIDEO'">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="48"
+                  height="48"
+                  viewBox="0 0 24 24"
+                  fill="white"
+                  stroke="white"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+              </div> -->
+            </div>
+
+            <!-- Multiple Media -->
+            <div
+              class="post-media"
+              *ngIf="post.media && post.media.length > 0"
+              [routerLink]="['/post', post.id]"
+            >
+              <ng-container *ngFor="let item of post.media; let i = index">
+                <img *ngIf="item.type === 'IMAGE' && i < 4" [src]="item.url" alt="Post image" />
+                <video *ngIf="item.type === 'VIDEO' && i < 4" [src]="item.url"></video>
+              </ng-container>
+            </div>
+
+            <!-- Categories -->
+            <div class="post-categories" *ngIf="post.categories && post.categories.length > 0">
+              <span class="category-tag" *ngFor="let category of post.categories">
+                {{ category.name }}
+              </span>
+            </div>
+
+            <!-- Post Stats -->
+            <div class="post-stats">
+              <span class="stat-item">{{ post.likesCount || 0 }} likes</span>
+              <span class="stat-item">{{ post.commentsCount || 0 }} comments</span>
+            </div>
+
+            <!-- Post Actions -->
+            <div class="post-actions">
+              <button
+                class="action-button"
+                [class.active]="post.isLiked"
+                (click)="toggleLike(post)"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  [attr.fill]="post.isLiked ? 'currentColor' : 'none'"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
+                  ></path>
+                </svg>
+                <span>Like</span>
+              </button>
+              <button class="action-button" [routerLink]="['/post', post.id]">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Comment</span>
+              </button>
+              <button class="action-button" (click)="sharePost(post)">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span>Share</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-state" *ngIf="!loading && posts.length === 0">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="100"
+            height="100"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+          </svg>
+          <h3>No posts found</h3>
+          <p>Try adjusting your filters or check back later for new content!</p>
+        </div>
+
+        <!-- Load More -->
+        <div class="load-more" *ngIf="hasMore && !loading">
+          <button class="load-more-btn" (click)="loadMore()">
+            <span>Load More</span>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
