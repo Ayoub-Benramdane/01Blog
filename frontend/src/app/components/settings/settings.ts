@@ -424,26 +424,17 @@ export class SettingsComponent implements OnInit {
                       return;
                     }
                     console.error('Error deleting account:', err);
-                    this.dialog
-                      .open({
-                        title: 'Deletion Failed',
-                        message:
-                          err.error?.message || 'Failed to delete account. Please try again.',
-                        type: 'confirmation',
-                        confirmText: 'OK',
-                      })
-                      .subscribe();
+                    this.snackBar.open(err.error?.message || 'Failed to delete account. Please try again.', '', {
+                      duration: 3000,
+                      panelClass: ['error-snackbar'],
+                    });
                   },
                 });
               } else {
-                this.dialog
-                  .open({
-                    title: 'Cancelled',
-                    message: 'You must type "DELETE" exactly to confirm account deletion.',
-                    type: 'confirmation',
-                    confirmText: 'OK',
-                  })
-                  .subscribe();
+                this.snackBar.open('You must type "DELETE" exactly to confirm account deletion.', '', {
+                  duration: 3000,
+                  panelClass: ['info-snackbar'],
+                });
               }
             });
         }

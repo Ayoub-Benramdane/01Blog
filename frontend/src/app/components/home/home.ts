@@ -236,6 +236,10 @@ export class HomeComponent implements OnInit {
         if (post) {
           post.isLiked = !post.isLiked;
           post.likesCount += post.isLiked ? 1 : -1;
+          this.snackBar.open(post.isLiked ? 'Post liked!' : 'Post unliked!', '', {
+            duration: 2000,
+            panelClass: ['success-snackbar'],
+          });
           this.cdr.detectChanges();
         }
       },
@@ -248,6 +252,11 @@ export class HomeComponent implements OnInit {
           this.router.navigate(['/not-found']);
         } else if (err.status === 429) {
           this.snackBar.open('Too many requests. Please try again later.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+        } else {
+          this.snackBar.open(err.error?.message || 'Failed to like post. Please try again.', '', {
             duration: 3000,
             panelClass: ['error-snackbar'],
           });

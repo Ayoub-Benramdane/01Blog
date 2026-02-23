@@ -13,6 +13,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
 import { User } from '../../models/user.model';
@@ -61,6 +62,7 @@ export class FollowersComponent implements OnInit {
     private cdr: ChangeDetectorRef,
     private dialog: AppDialogService,
     private router: Router,
+    private snackBar: MatSnackBar,
   ) {}
 
   ngOnInit(): void {
@@ -132,10 +134,31 @@ export class FollowersComponent implements OnInit {
       next: () => {
         user.following = !user.following;
         this.loadingAction = null;
+        this.snackBar.open(user.following ? `Now following ${user.firstname}!` : `Unfollowed ${user.firstname}!`, '', {
+          duration: 2000,
+          panelClass: ['success-snackbar'],
+        });
         this.cdr.detectChanges();
       },
-      error: () => {
+      error: (err) => {
         this.loadingAction = null;
+        if (err.status === 401 || err.status === 403) {
+          this.router.navigate(['/unauthorized']);
+        } else if (err.status === 500 || err.status === 503) {
+          this.router.navigate(['/server-error']);
+        } else if (err.status === 404) {
+          this.router.navigate(['/not-found']);
+        } else if (err.status === 429) {
+          this.snackBar.open('Too many requests. Please try again later.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+        } else {
+          this.snackBar.open(err.error?.message || 'Failed to update follow status. Please try again.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+        }
       },
     });
   }

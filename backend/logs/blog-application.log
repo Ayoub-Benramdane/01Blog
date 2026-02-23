@@ -101,3 +101,43 @@
 2026-02-22 15:02:47 - Global AuthenticationManager configured with UserDetailsService bean with name customUserDetailsService
 2026-02-22 15:02:48 - Tomcat started on port 8080 (http) with context path '/'
 2026-02-22 15:02:48 - Started BlogApplication in 4.873 seconds (process running for 5.249)
+2026-02-23 15:13:01 - Starting BlogApplication using Java 17.0.17 with PID 724785 (/home/spo/Desktop/01Blog/backend/target/classes started by spo in /home/spo/Desktop/01Blog/backend)
+2026-02-23 15:13:01 - Running with Spring Boot v4.0.2, Spring v7.0.3
+2026-02-23 15:13:01 - No active profile set, falling back to 1 default profile: "default"
+2026-02-23 15:13:01 - Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-02-23 15:13:01 - Finished Spring Data repository scanning in 31 ms. Found 8 JPA repository interfaces.
+2026-02-23 15:13:01 - Tomcat initialized with port 8080 (http)
+2026-02-23 15:13:01 - Starting service [Tomcat]
+2026-02-23 15:13:01 - Starting Servlet engine: [Apache Tomcat/11.0.15]
+2026-02-23 15:13:01 - Root WebApplicationContext: initialization completed in 541 ms
+2026-02-23 15:13:01 - HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-02-23 15:13:01 - No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-02-23 15:13:01 - HikariPool-23 - Starting...
+2026-02-23 15:13:01 - HikariPool-23 - Added connection org.postgresql.jdbc.PgConnection@eae2c04
+2026-02-23 15:13:01 - HikariPool-23 - Start completed.
+2026-02-23 15:13:01 - HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:5432/blogdb]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 15.15
+	Default catalog/schema: blogdb/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-02-23 15:13:01 - HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-02-23 15:13:01 - HHH000247: ErrorCode: 0, SQLState: 00000
+2026-02-23 15:13:01 - constraint "ukohnmvlokvkjg85rq6ww9vt6vb" of relation "reports" does not exist, skipping
+2026-02-23 15:13:01 - Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-02-23 15:13:01 - Filter 'jwtAuthenticationFilter' configured for use
+2026-02-23 15:13:01 - Filter 'rateLimitingFilter' configured for use
+2026-02-23 15:13:02 - spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-02-23 15:13:02 - Global AuthenticationManager configured with UserDetailsService bean with name customUserDetailsService
+2026-02-23 15:13:02 - Tomcat started on port 8080 (http) with context path '/'
+2026-02-23 15:13:02 - Started BlogApplication in 1.403 seconds (process running for 7737.779)
+2026-02-23 15:13:02 - Condition evaluation unchanged
+2026-02-23 15:13:04 - Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-02-23 15:13:04 - Initializing Servlet 'dispatcherServlet'
+2026-02-23 15:13:04 - Completed initialization in 2 ms

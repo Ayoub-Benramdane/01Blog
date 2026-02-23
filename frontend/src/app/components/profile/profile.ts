@@ -404,14 +404,10 @@ export class ProfileComponent implements OnInit {
             panelClass: ['error-snackbar'],
           });
         } else {
-          this.dialog
-            .open({
-              title: 'Error',
-              message: err.error?.message || 'Failed to follow user. Please try again.',
-              type: 'confirmation',
-              confirmText: 'OK',
-            })
-            .subscribe();
+          this.snackBar.open(err.error?.message || 'Failed to follow user. Please try again.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
         }
         this.cdr.detectChanges();
       },
@@ -460,14 +456,10 @@ export class ProfileComponent implements OnInit {
             } else if (err.status === 404) {
               this.router.navigate(['/not-found']);
             } else {
-              this.dialog
-                .open({
-                  title: 'Error',
-                  message: err.error?.message || 'Failed to unfollow user. Please try again.',
-                  type: 'confirmation',
-                  confirmText: 'OK',
-                })
-                .subscribe();
+              this.snackBar.open(err.error?.message || 'Failed to unfollow user. Please try again.', '', {
+                duration: 3000,
+                panelClass: ['error-snackbar'],
+              });
             }
             this.cdr.detectChanges();
           },

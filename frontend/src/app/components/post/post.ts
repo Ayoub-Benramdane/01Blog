@@ -203,6 +203,10 @@ export class PostComponent implements OnInit {
         if (this.post) {
           this.post().isLiked = !this.post().isLiked;
           this.post().likesCount += this.post().isLiked ? 1 : -1;
+          this.snackBar.open(this.post().isLiked ? 'Post liked!' : 'Post unliked!', '', {
+            duration: 2000,
+            panelClass: ['success-snackbar'],
+          });
           this.cdr.detectChanges();
         }
       },
@@ -345,6 +349,30 @@ export class PostComponent implements OnInit {
     this.postService.bookmarkPost(postId).subscribe({
       next: () => {
         this.post().isBookmarked = !this.post().isBookmarked;
+        this.snackBar.open(this.post().isBookmarked ? 'Post bookmarked!' : 'Bookmark removed!', '', {
+          duration: 2000,
+          panelClass: ['success-snackbar'],
+        });
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        if (err.status === 401 || err.status === 403) {
+          this.router.navigate(['/unauthorized']);
+        } else if (err.status === 500 || err.status === 503) {
+          this.router.navigate(['/server-error']);
+        } else if (err.status === 404) {
+          this.router.navigate(['/not-found']);
+        } else if (err.status === 429) {
+          this.snackBar.open('Too many requests. Please try again later.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+        } else {
+          this.snackBar.open(err.error?.message || 'Failed to bookmark post.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+        }
         this.cdr.detectChanges();
       },
     });

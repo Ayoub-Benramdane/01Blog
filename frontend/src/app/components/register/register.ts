@@ -157,14 +157,10 @@ export class RegisterComponent {
           } else {
             errorMsg = err.error || 'An error occurred. Please try again.';
           }
-          this.dialog
-            .open({
-              title: 'Registration Failed',
-              message: errorMsg,
-              type: 'confirmation',
-              confirmText: 'OK',
-            })
-            .subscribe();
+          this.snackBar.open(errorMsg, '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
         }
         this.cdr.detectChanges();
       },
