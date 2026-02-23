@@ -668,15 +668,3 @@
     padding: 20px 16px;
   }
 }
-
-.success-snackbar {
-  background-color: #af4c4c;
-  color: white;
-  font-weight: bold;
-}
-
-.error-snackbar {
-  background-color: #f44336;
-  color: white;
-  font-weight: bold;
-}

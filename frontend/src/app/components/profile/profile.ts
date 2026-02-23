@@ -530,14 +530,10 @@ export class ProfileComponent implements OnInit {
           console.log('user updated: ', updatedUser);
 
           if (updatedUser.error) {
-            this.dialog
-              .open({
-                title: 'Update Failed',
-                message: 'Failed to update profile: ' + updatedUser.error,
-                type: 'confirmation',
-                confirmText: 'OK',
-              })
-              .subscribe();
+            this.snackBar.open('Failed to update profile: ' + updatedUser.error, '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
           } else {
             this.snackBar.open(avatar ? 'Avatar updated successfully!' : 'Cover updated successfully!', '', {
               duration: 3000,
@@ -565,14 +561,10 @@ export class ProfileComponent implements OnInit {
           } else if (err.status === 404) {
             this.router.navigate(['/not-found']);
           } else {
-            this.dialog
-              .open({
-                title: 'Update Failed',
-                message: err.error?.message || 'Failed to update profile. Please try again.',
-                type: 'confirmation',
-                confirmText: 'OK',
-              })
-              .subscribe();
+            this.snackBar.open(err.error?.message || 'Failed to update profile. Please try again.', '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
           }
         },
       });

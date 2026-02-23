@@ -258,28 +258,20 @@ export class CreatePost {
               error.error?.message ||
               error.error?.[0] ||
               'Failed to update post. Please try again.';
-            this.dialog
-              .open({
-                title: 'Error',
-                message: errorMsg,
-                type: 'confirmation',
-                confirmText: 'OK',
-              })
-              .subscribe();
+            this.snackBar.open(errorMsg, '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
             this.cdr.detectChanges();
           },
         });
       } catch (error: any) {
         
         this.isSubmitting = false;
-        this.dialog
-          .open({
-            title: 'Error',
-            message: error.message || 'Failed to update post. Please try again.',
-            type: 'confirmation',
-            confirmText: 'OK',
-          })
-          .subscribe();
+        this.snackBar.open(error.message || 'Failed to update post. Please try again.', '', {
+          duration: 3000,
+          panelClass: ['error-snackbar'],
+        });
         this.cdr.detectChanges();
       }
     } else {
@@ -332,27 +324,19 @@ export class CreatePost {
               error.error?.error ||
               error.error?.[0] ||
               'Failed to create post. Please try again.';
-            this.dialog
-              .open({
-                title: 'Error',
-                message: errorMsg,
-                type: 'confirmation',
-                confirmText: 'OK',
-              })
-              .subscribe();
+            this.snackBar.open(errorMsg, '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
             this.cdr.detectChanges();
           },
         });
       } catch (error: any) {
         this.isSubmitting = false;
-        this.dialog
-          .open({
-            title: 'Error',
-            message: error.message || 'Failed to create post. Please try again.',
-            type: 'confirmation',
-            confirmText: 'OK',
-          })
-          .subscribe();
+        this.snackBar.open(error.message || 'Failed to create post. Please try again.', '', {
+          duration: 3000,
+          panelClass: ['error-snackbar'],
+        });
         this.cdr.detectChanges();
       }
     }

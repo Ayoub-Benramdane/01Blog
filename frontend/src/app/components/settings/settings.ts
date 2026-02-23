@@ -21,7 +21,6 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { User } from '../../models/user.model';
 import { environment } from '../../../environments/environments';
 import { AppDialogService } from '../../services/dialog.service';
-import { SuccessSnackbarComponent } from '../../shared/components/snackbar/snackbar';
 
 @Component({
   selector: 'app-settings',
@@ -178,14 +177,10 @@ export class SettingsComponent implements OnInit {
           console.log('user updated: ', updatedUser);
 
           if (updatedUser.error) {
-            this.dialog
-              .open({
-                title: 'Update Failed',
-                message: 'Failed to update profile: ' + updatedUser.error,
-                type: 'confirmation',
-                confirmText: 'OK',
-              })
-              .subscribe();
+            this.snackBar.open('Failed to update profile: ' + updatedUser.error, '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
           } else {
             this.snackBar.open('Profile updated successfully!', '', {
               duration: 3000,
@@ -213,14 +208,10 @@ export class SettingsComponent implements OnInit {
           } else if (err.status === 404) {
             this.router.navigate(['/not-found']);
           } else {
-            this.dialog
-              .open({
-                title: 'Update Failed',
-                message: err.error?.message || 'Failed to update profile. Please try again.',
-                type: 'confirmation',
-                confirmText: 'OK',
-              })
-              .subscribe();
+            this.snackBar.open(err.error?.message || 'Failed to update profile. Please try again.', '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
           }
         },
       });
@@ -251,11 +242,9 @@ export class SettingsComponent implements OnInit {
               this.userService.updateEmail(newEmail).subscribe({
                 next: (updatedUser) => {
                   if (updatedUser.error) {
-                    this.dialog.open({
-                      title: 'Update Failed',
-                      message: 'Failed to update email: ' + updatedUser.error,
-                      type: 'confirmation',
-                      confirmText: 'OK',
+                    this.snackBar.open('Failed to update email: ' + updatedUser.error, '', {
+                      duration: 3000,
+                      panelClass: ['error-snackbar'],
                     });
                   } else {
                     this.snackBar.open('Email updated successfully!', '', {
@@ -284,19 +273,17 @@ export class SettingsComponent implements OnInit {
                   } else if (err.status === 404) {
                     this.router.navigate(['/not-found']);
                   } else {
-                    this.dialog.open({
-                      title: 'Update Failed',
-                      message: 'Failed to update email: ' + err.error.message,
-                      type: 'confirmation',
-                      confirmText: 'OK',
+                    this.snackBar.open('Failed to update email: ' + err.error.message, '', {
+                      duration: 3000,
+                      panelClass: ['error-snackbar'],
                     });
                   }
                 },
               });
             } else {
               this.snackBar.open('Email change cancelled.', '', {
-                duration: 3000,
-                panelClass: ['error-snackbar'],
+                duration: 2000,
+                panelClass: ['info-snackbar'],
               });
             }
           });
@@ -330,17 +317,12 @@ export class SettingsComponent implements OnInit {
                 next: (response) => {
                   if (response && typeof response === 'string' && response.includes('error')) {
                     console.log('Error updating password:', response);
-                    this.dialog
-                      .open({
-                        title: 'Update Failed',
-                        message: 'Failed to update password: ' + response,
-                        type: 'confirmation',
-                        confirmText: 'OK',
-                      })
-                      .subscribe();
+                    this.snackBar.open('Failed to update password: ' + response, '', {
+                      duration: 3000,
+                      panelClass: ['error-snackbar'],
+                    });
                   } else {
-                    this.snackBar.openFromComponent(SuccessSnackbarComponent, {
-                      data: 'Password updated successfully!',
+                    this.snackBar.open('Password updated successfully!', '', {
                       duration: 3000,
                       panelClass: ['success-snackbar'],
                     });
@@ -366,23 +348,22 @@ export class SettingsComponent implements OnInit {
                   } else if (err.status === 404) {
                     this.router.navigate(['/not-found']);
                   } else {
-                    this.dialog
-                      .open({
-                        title: 'Update Failed',
-                        message:
-                          'Failed to update password: ' +
-                          (err.error?.message || err.error || 'Please try again.'),
-                        type: 'confirmation',
-                        confirmText: 'OK',
-                      })
-                      .subscribe();
+                    this.snackBar.open(
+                      'Failed to update password: ' +
+                      (err.error?.message || err.error || 'Please try again.'),
+                      '',
+                      {
+                        duration: 3000,
+                        panelClass: ['error-snackbar'],
+                      }
+                    );
                   }
                 },
               });
             } else {
               this.snackBar.open('Password change cancelled.', '', {
-                duration: 3000,
-                panelClass: ['error-snackbar'],
+                duration: 2000,
+                panelClass: ['info-snackbar'],
               });
             }
           });

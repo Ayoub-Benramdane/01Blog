@@ -14,3 +14,22 @@ body {
 .with-nav {
   padding-top: 60px;
 }
+
+/* Unified Snackbar Styling */
+.success-snackbar {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+  color: white !important;
+  font-weight: bold !important;
+}
+
+.error-snackbar {
+  background-color: #f44336 !important;
+  color: white !important;
+  font-weight: bold !important;
+}
+
+.info-snackbar {
+  background-color: #2196f3 !important;
+  color: white !important;
+  font-weight: bold !important;
+}

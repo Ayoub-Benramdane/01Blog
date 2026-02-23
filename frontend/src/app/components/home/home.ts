@@ -191,14 +191,10 @@ export class HomeComponent implements OnInit {
         this.postService.deletePost(postId).subscribe({
           next: (response) => {
             if (response && typeof response === 'string' && response.includes('error')) {
-              this.dialog
-                .open({
-                  title: 'Delete Failed',
-                  message: 'Failed to delete post: ' + response,
-                  type: 'confirmation',
-                  confirmText: 'OK',
-                })
-                .subscribe();
+              this.snackBar.open('Failed to delete post.', '', {
+                duration: 3000,
+                panelClass: ['error-snackbar'],
+              });
             } else {
               this.snackBar.open('Post deleted successfully!', '', {
                 duration: 3000,
@@ -221,14 +217,10 @@ export class HomeComponent implements OnInit {
                 panelClass: ['error-snackbar'],
               });
             } else {
-              this.dialog
-                .open({
-                  title: 'Error',
-                  message: err.error?.message || 'Failed to delete post. Please try again.',
-                  type: 'confirmation',
-                  confirmText: 'OK',
-                })
-                .subscribe();
+              this.snackBar.open(err.error?.message || 'Failed to delete post. Please try again.', '', {
+                duration: 3000,
+                panelClass: ['error-snackbar'],
+              });
             }
             this.cdr.detectChanges();
           },
@@ -306,14 +298,10 @@ export class HomeComponent implements OnInit {
               panelClass: ['error-snackbar'],
             });
           } else {
-            this.dialog
-              .open({
-                title: 'Error',
-                message: 'Failed to add comment. Please try again.',
-                type: 'confirmation',
-                confirmText: 'OK',
-              })
-              .subscribe();
+            this.snackBar.open('Failed to add comment. Please try again.', '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
           }
           this.cdr.detectChanges();
         },

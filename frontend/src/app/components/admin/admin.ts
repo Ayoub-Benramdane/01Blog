@@ -136,16 +136,11 @@ export class AdminComponent implements OnInit {
             panelClass: ['error-snackbar'],
           });
         } else {
-          this.dialog
-            .open({
-              title: 'Error',
-              message: err.error?.message || 'Failed to verify admin access.',
-              type: 'confirmation',
-              confirmText: 'OK',
-            })
-            .subscribe(() => {
-              this.router.navigate(['/home']);
-            });
+          this.snackBar.open(err.error?.message || 'Failed to verify admin access.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+          this.router.navigate(['/home']);
         }
       },
     });

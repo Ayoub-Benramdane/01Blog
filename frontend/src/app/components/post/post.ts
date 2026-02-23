@@ -219,14 +219,10 @@ export class PostComponent implements OnInit {
             panelClass: ['error-snackbar'],
           });
         } else {
-          this.dialog
-            .open({
-              title: 'Error',
-              message: err.error?.message || 'Failed to like post. Please try again.',
-              type: 'confirmation',
-              confirmText: 'OK',
-            })
-            .subscribe();
+          this.snackBar.open(err.error?.message || 'Failed to like post. Please try again.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
           this.cdr.detectChanges();
         }
       },
@@ -255,14 +251,10 @@ export class PostComponent implements OnInit {
         this.postService.deletePost(this.post().id).subscribe({
           next: (response) => {
             if (response && typeof response === 'string' && response.includes('error')) {
-              this.dialog
-                .open({
-                  title: 'Delete Failed',
-                  message: 'Failed to delete post: ' + response,
-                  type: 'confirmation',
-                  confirmText: 'OK',
-                })
-                .subscribe();
+              this.snackBar.open('Failed to delete post.', '', {
+                duration: 3000,
+                panelClass: ['error-snackbar'],
+              });
             } else {
               this.snackBar.open('Post deleted successfully!', '', {
                 duration: 3000,
@@ -284,14 +276,10 @@ export class PostComponent implements OnInit {
                 panelClass: ['error-snackbar'],
               });
             } else {
-              this.dialog
-                .open({
-                  title: 'Error',
-                  message: err.error?.message || 'Failed to delete post. Please try again.',
-                  type: 'confirmation',
-                  confirmText: 'OK',
-                })
-                .subscribe();
+              this.snackBar.open(err.error?.message || 'Failed to delete post. Please try again.', '', {
+                duration: 3000,
+                panelClass: ['error-snackbar'],
+              });
             }
             this.cdr.detectChanges();
           },
@@ -304,14 +292,10 @@ export class PostComponent implements OnInit {
     console.log('Report post:', this.post().id);
     this.showPostMenu = false;
     // Open report modal
-    this.dialog
-      .open({
-        title: 'Report',
-        message: 'Report functionality coming soon!',
-        type: 'confirmation',
-        confirmText: 'OK',
-      })
-      .subscribe();
+    this.snackBar.open('Report functionality coming soon!', '', {
+      duration: 3000,
+      panelClass: ['info-snackbar'],
+    });
   }
 
   copyLink() {
@@ -321,24 +305,16 @@ export class PostComponent implements OnInit {
     navigator.clipboard
       .writeText(postUrl)
       .then(() => {
-        this.dialog
-          .open({
-            title: 'Link Copied',
-            message: 'Link copied to clipboard!',
-            type: 'confirmation',
-            confirmText: 'OK',
-          })
-          .subscribe();
+        this.snackBar.open('Link copied to clipboard!', '', {
+          duration: 2000,
+          panelClass: ['success-snackbar'],
+        });
       })
       .catch((err) => {
-        this.dialog
-          .open({
-            title: 'Error',
-            message: 'Failed to copy link to clipboard.',
-            type: 'confirmation',
-            confirmText: 'OK',
-          })
-          .subscribe();
+        this.snackBar.open('Failed to copy link to clipboard.', '', {
+          duration: 3000,
+          panelClass: ['error-snackbar'],
+        });
       });
 
     this.showPostMenu = false;
@@ -440,14 +416,10 @@ export class PostComponent implements OnInit {
               panelClass: ['error-snackbar'],
             });
           } else {
-            this.dialog
-              .open({
-                title: 'Error',
-                message: err.error?.message || 'Failed to add comment. Please try again.',
-                type: 'confirmation',
-                confirmText: 'OK',
-              })
-              .subscribe();
+            this.snackBar.open(err.error?.message || 'Failed to add comment. Please try again.', '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
           }
           this.cdr.detectChanges();
         },
@@ -499,26 +471,22 @@ export class PostComponent implements OnInit {
               if (this.post) {
                 this.post().commentsCount--;
               }
+              this.snackBar.open('Comment deleted!', '', {
+                duration: 2000,
+                panelClass: ['success-snackbar'],
+              });
             }
+            this.cdr.detectChanges();
           },
           error: (err) => {
             console.error('Error deleting comment:', err);
-            alert('Failed to delete comment. Please try again.');
+            this.snackBar.open('Failed to delete comment. Please try again.', '', {
+              duration: 3000,
+              panelClass: ['error-snackbar'],
+            });
+            this.cdr.detectChanges();
           }
         });
-
-        const index = this.comments.indexOf(comment);
-        if (index > -1) {
-          this.comments.splice(index, 1);
-          if (this.post) {
-            this.post().commentsCount--;
-          }
-          this.snackBar.open('Comment deleted!', '', {
-            duration: 2000,
-            panelClass: ['success-snackbar'],
-          });
-        }
-        this.cdr.detectChanges();
       });
   }
 
