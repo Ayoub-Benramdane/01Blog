@@ -42,6 +42,8 @@ export class UserService {
             if (updatedUser.user) {
               localStorage.setItem('username', updatedUser.user.username);
               localStorage.setItem('user', JSON.stringify(updatedUser.user));
+              // Update the currentUser signal to reflect changes in navbar and other components
+              this.setCurrentUser(updatedUser.user);
             }
           }
         }),
@@ -63,6 +65,8 @@ export class UserService {
           if (updatedUser) {
             if (updatedUser.user) {
               localStorage.setItem('user', JSON.stringify(updatedUser.user));
+              // Update the currentUser signal to reflect changes in navbar and other components
+              this.setCurrentUser(updatedUser.user);
             }
           }
         }),
