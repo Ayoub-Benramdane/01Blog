@@ -14,6 +14,7 @@ import { ServerErrorComponent } from './components/errors/server-error/server-er
 
 import { AuthGuard } from './guards/auth.guard';
 import { AdminGuard } from './guards/admin.guard';
+import { FollowRequiredComponent } from './components/errors/required-follow/required-follow';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent, canActivate: [AuthGuard] },
@@ -32,6 +33,7 @@ export const routes: Routes = [
   { path: 'post/:id', component: PostComponent, canActivate: [AuthGuard], data: { hideNav: false } },
   { path: 'create-post', component: CreatePost, canActivate: [AuthGuard], data: { hideNav: false } },
 
+  { path: 'required-follow', component: FollowRequiredComponent, data: { hideNav: true } },
   { path: 'unauthorized', component: UnauthorizedComponent, data: { hideNav: true }},
   { path: 'not-found', component: NotFoundComponent, data: { hideNav: true }},
   { path: 'server-error', component: ServerErrorComponent, data: { hideNav: true }},
