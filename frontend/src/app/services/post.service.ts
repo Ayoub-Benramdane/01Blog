@@ -27,13 +27,13 @@ export class PostService {
   }
 
   getExplorePosts(params: {
-    page: number;
+    lastCreatedAt?: string;
     size: number;
     filter?: string;
     category?: number | null;
   }) {
     const httpParams: any = {};
-    httpParams.page = params.page.toString();
+    if (params.lastCreatedAt) httpParams.lastCreatedAt = params.lastCreatedAt;
     httpParams.size = params.size.toString();
     if (params.filter) httpParams.filter = params.filter;
     if (params.category !== undefined && params.category !== null)

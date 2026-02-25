@@ -15,4 +15,8 @@ export class CategoryService {
   getCategories() {
     return this.http.get<Category[]>(`${environment.apiUrl}/home/categories`);
   }
+
+  getTopCategories() {
+    return this.http.get<Category[]>(`${environment.apiUrl}/home/top-categories`);
+  }
 }
