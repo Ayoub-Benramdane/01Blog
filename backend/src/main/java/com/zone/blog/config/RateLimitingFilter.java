@@ -83,7 +83,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
      */
     private Bucket createUserBucket() {
         Bandwidth limit = Bandwidth.builder()
-                .capacity(5)
+                .capacity(10)
                 .refillIntervally(1, Duration.ofSeconds(2))
                 .build();
         return Bucket.builder()
