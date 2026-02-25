@@ -88,11 +88,61 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
                         """)
         List<Post> findBookmarkedPostsAfterByUserId(UUID userId, LocalDateTime lastCreatedAt, Pageable pageable);
 
-        @Query("SELECT DISTINCT p FROM Post p LEFT JOIN p.categories c "
-                        + "WHERE (:category IS NULL OR c.id = :category) "
-                        + "ORDER BY p.createdAt DESC")
+        @Query("""
+                                                SELECT p FROM Post p
+                        LEFT JOIN p.likes l
+                        LEFT JOIN p.comments c
+                        WHERE
+                            (:category IS NULL OR EXISTS (
+                                SELECT cat FROM p.categories cat
+                                WHERE cat.id = :category
+                            ))
+                        AND
+                            p.author.id != :currentUser
+                        AND
+                            NOT EXISTS (
+                                SELECT 1
+                                FROM Follow f
+                                WHERE f.follower.id = :currentUser
+                                AND f.followed.id = p.author.id
+                            )
+                        GROUP BY p
+                        ORDER BY
+                            CASE
+                                WHEN :filter = 'trending'
+                                THEN (COUNT(DISTINCT l) + COUNT(DISTINCT c))
+                                ELSE 0
+                            END DESC,
+                            p.createdAt DESC
+                        """)
+        Page<Post> getExplorePosts(@Param("currentUser") UUID currentUser, @Param("category") Long category,
+                        @Param("filter") String filter, Pageable pageable);
 
-        Page<Post> findExplorePosts(@org.springframework.data.repository.query.Param("category") Long category,
+        @Query("""
+                            SELECT p FROM Post p
+                            LEFT JOIN p.likes l
+                            LEFT JOIN p.comments c
+                            WHERE (:category IS NULL OR EXISTS (
+                                SELECT cat FROM p.categories cat
+                                WHERE cat.id = :category
+                            ))
+                            AND p.author.id != :currentUser
+                            AND p.author.id NOT IN (
+                                SELECT f.followed.id
+                                FROM Follow f
+                                WHERE f.follower.id = :currentUser
+                            )
+                            GROUP BY p
+                            ORDER BY
+                                CASE
+                                    WHEN :filter = 'trending'
+                                    THEN (COUNT(DISTINCT l) + COUNT(DISTINCT c))
+                                    ELSE 0
+                                END DESC,
+                                p.createdAt DESC
+                        """)
+        Page<Post> getExplorePostsAfter(@Param("currentUser") UUID currentUser, @Param("category") Long category,
+                        @Param("lastCreatedAt") LocalDateTime lastCreatedAt, @Param("filter") String filter,
                         Pageable pageable);
 
         @Override
