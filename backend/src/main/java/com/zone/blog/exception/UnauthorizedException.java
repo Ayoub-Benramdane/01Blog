@@ -1,13 +1,11 @@
 package com.zone.blog.exception;
 
-import org.springframework.http.HttpStatus;
-
-public class UnauthorizedException extends ApiException {
-    public UnauthorizedException(String errorCode, String message) {
-        super(errorCode, message);
+public class UnauthorizedException extends RuntimeException {
+    public UnauthorizedException(String message) {
+        super(message);
     }
 
-    public HttpStatus getHttpStatus() {
-        return HttpStatus.UNAUTHORIZED;
+    public UnauthorizedException(String message, Throwable cause) {
+        super(message, cause);
     }
 }
