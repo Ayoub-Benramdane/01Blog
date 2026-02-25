@@ -3,7 +3,6 @@ package com.zone.blog.controller;
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,21 +39,18 @@ public class HomeController {
 
     @GetMapping("/categories")
     public ResponseEntity<List<CategoryDTO>> getAllCategories() {
-        if (categoryRepository.count() == 0) {
-            seedDatabase.seedCategories();
-        }
         return ResponseEntity.ok(categoryService.getAllCategories());
     }
-    
+
+    @GetMapping("/top-categories")
+    public ResponseEntity<List<CategoryDTO>> getTopCategories() {
+        return ResponseEntity.ok(categoryService.getTopCategories());
+    }    
 
     @GetMapping("/feed")
     public ResponseEntity<FeedPageResponse> getFeedPosts(@AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam(required = false) LocalDateTime lastCreatedAt,
             @RequestParam(defaultValue = "10") int size) {
-        if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        return ResponseEntity.ok(postService.getFeedPosts(userDetails.getUserId(), lastCreatedAt, size));
+        return ResponseEntity.ok(postService.getFeedPosts(userDetails, lastCreatedAt, size));
     }
 }

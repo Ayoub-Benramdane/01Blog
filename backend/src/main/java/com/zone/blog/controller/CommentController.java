@@ -42,6 +42,6 @@ public class CommentController {
 
     @DeleteMapping("/delete_comment/{id}")
     public ResponseEntity<String> deleteComment(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return commentService.deleteComment(id, userDetails.getUserId());
+        return ResponseEntity.ok(commentService.deleteComment(id, userDetails));
     }
 }

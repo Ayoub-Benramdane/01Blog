@@ -12,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.zone.blog.dto.request.LoginRequest;
 import com.zone.blog.dto.request.RegisterRequest;
 import com.zone.blog.dto.request.UpdateUserInfoRequest;
+import com.zone.blog.exception.BadRequestException;
+import com.zone.blog.exception.NotFoundException;
+import com.zone.blog.exception.UnauthorizedException;
 import com.zone.blog.model.Role;
 import com.zone.blog.model.Status;
 import com.zone.blog.model.User;
@@ -34,17 +37,17 @@ public class UserService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public String registerUser(RegisterRequest user) {
+    public void registerUser(RegisterRequest user) {
         if (userRepository.count() == 0 || !userRepository.existsByUsername("admin")) {
             seedDatabase.seedAdmin();
         }
 
         if (userRepository.existsByUsername(user.getUsername().toLowerCase())) {
-            throw new IllegalArgumentException("Username already exists");
+            throw new BadRequestException("Username already exists");
         }
 
         if (userRepository.existsByEmail(user.getEmail().toLowerCase())) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new BadRequestException("Email already exists");
         }
 
         String pathAvatar = "avatars/";
@@ -73,39 +76,46 @@ public class UserService {
         userModel.setCreatedAt(LocalDateTime.now());
 
         userRepository.save(userModel);
-        return "OK";
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public String loginUser(LoginRequest user) {
+    public void loginUser(LoginRequest user) {
         if (!userRepository.existsByUsername(user.getIdentifier().toLowerCase())
-            && !userRepository.existsByEmail(user.getIdentifier().toLowerCase())) {
-            throw new com.zone.blog.exception.ResourceNotFoundException("USER_NOT_FOUND", "Email or Username does not exist");
+                && !userRepository.existsByEmail(user.getIdentifier().toLowerCase())) {
+            throw new NotFoundException("Email or Username does not exist");
         }
 
-        User currentUser = userRepository.findByUsernameOrEmail(user.getIdentifier().toLowerCase(), user.getIdentifier().toLowerCase())
-            .orElseThrow(() -> new com.zone.blog.exception.ResourceNotFoundException("USER_NOT_FOUND", "User not found"));
+        User currentUser = userRepository
+                .findByUsernameOrEmail(user.getIdentifier().toLowerCase(), user.getIdentifier().toLowerCase())
+                .orElseThrow(() -> new NotFoundException("User not found"));
 
         if (!passwordEncoder.matches(user.getPassword(),
-            currentUser.getPassword())) {
-            throw new com.zone.blog.exception.UnauthorizedException("INVALID_CREDENTIALS", "Invalid password");
+                currentUser.getPassword())) {
+            throw new UnauthorizedException("Invalid password");
         }
 
         currentUser.setStatus(Status.ACTIVE);
         userRepository.save(currentUser);
-        return "login successful";
     }
 
     @Cacheable(value = "users", key = "#id")
     @Transactional(readOnly = true)
     public User getUserById(UUID id) {
-        return userRepository.getUserById(id);
+        try {
+            return userRepository.getUserById(id);
+        } catch (Exception e) {
+            throw new NotFoundException("User not found");
+        }
     }
 
     @Cacheable(value = "users", key = "#username")
     @Transactional(readOnly = true)
     public User getUserByUsername(String username) {
-        return userRepository.getUserByUsername(username);
+        try {
+            return userRepository.getUserByUsername(username);
+        } catch (Exception e) {
+            throw new NotFoundException("User not found");
+        }
     }
 
     @CacheEvict(value = "users", allEntries = true)
@@ -145,7 +155,7 @@ public class UserService {
     @Transactional(rollbackFor = Exception.class)
     public User updateUserEmail(User existingUser, String newEmail) {
         if (userRepository.existsByEmail(newEmail)) {
-            throw new IllegalArgumentException("Email already exists");
+            throw new BadRequestException("Email already exists");
         }
 
         existingUser.setEmail(newEmail);
@@ -155,17 +165,15 @@ public class UserService {
 
     @CacheEvict(value = "users", allEntries = true)
     @Transactional(rollbackFor = Exception.class)
-    public String updateUserPassword(User existingUser, String newPassword) {
+    public void updateUserPassword(User existingUser, String newPassword) {
         existingUser.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(existingUser);
-        return "OK";
     }
 
     @CacheEvict(value = "users", allEntries = true)
     @Transactional(rollbackFor = Exception.class)
-    public String deleteUser(User existingUser) {
+    public void deleteUser(User existingUser) {
         existingUser.setStatus(Status.DELETED);
         userRepository.save(existingUser);
-        return "OK";
     }
 }

@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.zone.blog.exception.BadRequestException;
+
 @Service
 public class FileStorageService {
 
@@ -49,16 +51,16 @@ public class FileStorageService {
     public String storeFile(MultipartFile file, String type) {
 
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File is empty");
+            throw new BadRequestException("File is empty");
         }
 
         if (file.getSize() > MAX_FILE_SIZE) {
-            throw new IllegalArgumentException("File exceeds maximum allowed size");
+            throw new BadRequestException("File exceeds maximum allowed size");
         }
 
         String contentType = file.getContentType();
         if (contentType == null) {
-            throw new IllegalArgumentException("Invalid file type");
+            throw new BadRequestException("Invalid file type");
         }
 
         // Validation by type
@@ -66,9 +68,9 @@ public class FileStorageService {
             case "avatar", "cover", "post" -> {
                 if (ALLOWED_IMAGE_TYPES.contains(contentType)) break;
                 if ("post".equalsIgnoreCase(type) && ALLOWED_VIDEO_TYPES.contains(contentType)) break;
-                throw new IllegalArgumentException("Unsupported file type");
+                throw new BadRequestException("Unsupported file type");
             }
-            default -> throw new IllegalArgumentException("Invalid upload category");
+            default -> throw new BadRequestException("Invalid upload category");
         }
 
         try {
@@ -94,13 +96,13 @@ public class FileStorageService {
 
     private String getSafeExtension(String filename) {
         if (filename == null || !filename.contains(".")) {
-            throw new IllegalArgumentException("Invalid file name");
+            throw new BadRequestException("Invalid file name");
         }
         String ext = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase();
 
         // Only allow letters and numbers in extension
         if (!ext.matches("^[a-z0-9]+$")) {
-            throw new IllegalArgumentException("Invalid file extension");
+            throw new BadRequestException("Invalid file extension");
         }
         return ext;
     }

@@ -14,7 +14,6 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,9 +22,15 @@ import com.zone.blog.config.CustomUserDetails;
 import com.zone.blog.dto.request.PostRequest;
 import com.zone.blog.dto.response.FeedPageResponse;
 import com.zone.blog.dto.response.FeedResponse;
+import com.zone.blog.exception.BadRequestException;
+import com.zone.blog.exception.FollowRequiredException;
+import com.zone.blog.exception.ForbiddenException;
+import com.zone.blog.exception.NotFoundException;
+import com.zone.blog.exception.UnauthorizedException;
 import com.zone.blog.helper.EntityToDto;
 import com.zone.blog.model.Bookmark;
 import com.zone.blog.model.Category;
+import com.zone.blog.model.Follow;
 import com.zone.blog.model.Like;
 import com.zone.blog.model.Media;
 import com.zone.blog.model.Post;
@@ -34,6 +39,7 @@ import com.zone.blog.model.User;
 import com.zone.blog.repository.BookmarkRepository;
 import com.zone.blog.repository.CategoryRepository;
 import com.zone.blog.repository.CommentRepository;
+import com.zone.blog.repository.FollowRepository;
 import com.zone.blog.repository.LikeRepository;
 import com.zone.blog.repository.MediaRepository;
 import com.zone.blog.repository.PostRepository;
@@ -50,6 +56,7 @@ public class PostService {
     private final LikeRepository likeRepository;
     private final BookmarkRepository bookmarkRepository;
     private final CommentRepository commentRepository;
+    private final FollowRepository followRepository;
     public final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final EntityToDto entityToDto;
@@ -57,12 +64,13 @@ public class PostService {
     public PostService(PostRepository postRepository, CategoryRepository categoryRepository,
             LikeRepository likeRepository, BookmarkRepository bookmarkRepository,
             UserRepository userRepository, FileStorageService fileStorageService, MediaRepository mediaRepository,
-            CommentRepository commentRepository, EntityToDto entityToDto) {
+            CommentRepository commentRepository, EntityToDto entityToDto, FollowRepository followRepository) {
         this.postRepository = postRepository;
         this.categoryRepository = categoryRepository;
         this.likeRepository = likeRepository;
         this.bookmarkRepository = bookmarkRepository;
         this.userRepository = userRepository;
+        this.followRepository = followRepository;
         this.commentRepository = commentRepository;
         this.fileStorageService = fileStorageService;
         this.mediaRepository = mediaRepository;
@@ -70,10 +78,10 @@ public class PostService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ResponseEntity<FeedResponse> createPost(PostRequest postData) {
+    public FeedResponse createPost(PostRequest postData) {
 
         if (postData.getMedia() != null && postData.getMedia().size() > 5) {
-            throw new IllegalArgumentException("You can upload a maximum of 5 media files per post");
+            throw new BadRequestException("You can upload a maximum of 5 media files per post");
         }
 
         Set<Category> categories = categoryRepository.findCategoriesByIdIn(postData.getCategories());
@@ -105,7 +113,7 @@ public class PostService {
                     media.setUrl("posts/videos/" + url);
                     media.setType("VIDEO");
                 } else {
-                    throw new IllegalArgumentException("Unsupported media type: " + mediaFile.getContentType());
+                    throw new BadRequestException("Unsupported media type: " + mediaFile.getContentType());
                 }
                 media.setPost(postModel);
                 feedMedia.add(media);
@@ -114,18 +122,14 @@ public class PostService {
             mediaRepository.flush();
         }
 
-        return ResponseEntity.ok(entityToDto.convertToFeedResponse(postModel, feedMedia, categories, author.getId(), 0,
-                0, false, false));
+        return entityToDto.convertToFeedResponse(postModel, feedMedia, categories, author.getId(), 0,
+            0, false, false);
     }
 
     @Transactional(rollbackFor = Exception.class)
     @CacheEvict(value = "posts", key = "#postData.id")
-    public ResponseEntity<FeedResponse> updatePost(PostRequest postData) {
+    public FeedResponse updatePost(PostRequest postData) {
         Post postModel = findPostById(postData.getId());
-
-        if (postModel == null) {
-            return ResponseEntity.notFound().build();
-        }
 
         Set<Category> categories = categoryRepository.findCategoriesByIdIn(postData.getCategories());
 
@@ -147,7 +151,7 @@ public class PostService {
             for (String path : postData.getExistingMediaPaths()) {
                 int beginIndex = path.indexOf("posts/");
                 if (beginIndex == -1) {
-                    throw new IllegalArgumentException("Invalid media path: " + path);
+                    throw new BadRequestException("Invalid media path: " + path);
                 }
                 String newPath = path.substring(beginIndex);
                 existingMediaPaths.add(newPath);
@@ -167,7 +171,7 @@ public class PostService {
                     media.setUrl("posts/videos/" + url);
                     media.setType("VIDEO");
                 } else {
-                    throw new IllegalArgumentException("Unsupported media type: " + mediaFile.getContentType());
+                    throw new BadRequestException("Unsupported media type: " + mediaFile.getContentType());
                 }
                 media.setPost(postModel);
                 feedMedia.add(media);
@@ -182,41 +186,43 @@ public class PostService {
         int likesCount = likeRepository.countByPostId(postModel.getId());
         int commentsCount = commentRepository.countByPostId(postModel.getId());
 
-        return ResponseEntity.ok(entityToDto.convertToFeedResponse(postModel, feedMedia, categories,
-                postModel.getAuthor().getId(), likesCount, commentsCount, isLiked, isBookmarked));
+        return entityToDto.convertToFeedResponse(postModel, feedMedia, categories,
+            postModel.getAuthor().getId(), likesCount, commentsCount, isLiked, isBookmarked);
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ResponseEntity<FeedResponse> likePost(UUID postId, UUID userId) {
+    public FeedResponse likePost(UUID postId, UUID userId) {
         Post post = findPostById(postId);
+
         User user = userRepository.findUserById(userId);
 
         boolean alreadyLiked = likeRepository.existsByPostIdAndUserId(post.getId(), user.getId());
-
         if (alreadyLiked) {
-            Like existingLike = likeRepository.findByPostAndUser(post, user);
-            likeRepository.delete(existingLike);
+            likeRepository.deleteByPostIdAndUserId(post.getId(), user.getId());
         } else {
             Like like = new Like();
             like.setPost(post);
             like.setUser(user);
-
             likeRepository.save(like);
         }
 
         int likesCount = likeRepository.countByPostId(post.getId());
         int commentsCount = commentRepository.countByPostId(post.getId());
-        boolean isBookmarked = bookmarkRepository.existsByPostIdAndUserId(post.getId(), userId);
+        boolean isBookmarked = bookmarkRepository.existsByPostIdAndUserId(post.getId(), user.getId());
 
-        return ResponseEntity
-                .ok(entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(), userId, likesCount,
-                        commentsCount, alreadyLiked, isBookmarked));
+        return entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(), user.getId(), likesCount,
+            commentsCount, alreadyLiked, isBookmarked);
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ResponseEntity<FeedResponse> bookmarkPost(UUID postId, UUID userId) {
+    public FeedResponse bookmarkPost(UUID postId, CustomUserDetails userDetails) {
+
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+
         Post post = findPostById(postId);
-        User user = userRepository.findUserById(userId);
+        User user = userRepository.findUserById(userDetails.getUserId());
 
         boolean alreadyBookmarked = bookmarkRepository.existsByPostIdAndUserId(post.getId(), user.getId());
 
@@ -233,35 +239,36 @@ public class PostService {
 
         int likesCount = likeRepository.countByPostId(post.getId());
         int commentsCount = commentRepository.countByPostId(post.getId());
-        boolean isLiked = likeRepository.existsByPostIdAndUserId(post.getId(), userId);
+        boolean isLiked = likeRepository.existsByPostIdAndUserId(post.getId(), user.getId());
 
-        return ResponseEntity
-                .ok(entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(), userId, likesCount,
-                        commentsCount, isLiked, !alreadyBookmarked));
+        return entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(), user.getId(), likesCount,
+            commentsCount, isLiked, !alreadyBookmarked);
     }
 
     @CacheEvict(value = "posts", key = "#postId")
     @Transactional(rollbackFor = Exception.class)
-    public ResponseEntity<String> deletePost(UUID postId, CustomUserDetails userDetails) {
-        Post post = findPostById(postId);
-        if (post == null) {
-            return ResponseEntity.notFound().build();
+    public String deletePost(UUID postId, CustomUserDetails userDetails) {
+
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
         }
 
+        Post post = findPostById(postId);
         if (!post.getAuthor().getId().equals(userDetails.getUserId())) {
-            return ResponseEntity.status(403).body("You are not authorized to delete this post");
+            throw new ForbiddenException("You are not authorized to delete this post");
         }
 
         postRepository.delete(post);
 
-        return ResponseEntity.ok("Post deleted successfully");
+        return "Post deleted successfully";
     }
 
     @Transactional(readOnly = true)
-    public FeedPageResponse getFeedPosts(UUID currentUserId, LocalDateTime lastCreatedAt, int size) {
+    public FeedPageResponse getFeedPosts(CustomUserDetails userDetails, LocalDateTime lastCreatedAt, int size) {
         if (size <= 0)
             size = 10;
 
+        UUID currentUserId = userDetails.getUserId();
         Pageable pageable = PageRequest.of(0, size);
         List<Post> postsPage = (lastCreatedAt == null) ? postRepository.getFirstFeedPosts(currentUserId, pageable)
                 : postRepository.getFeedPostsAfter(currentUserId, lastCreatedAt, pageable);
@@ -293,18 +300,38 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public FeedPageResponse getExplorePosts(String filter, Long category, UUID currentUserId, int page, int size) {
-        if (page < 0)
-            page = 0;
+    public FeedPageResponse getExplorePosts(String filter, Long category, CustomUserDetails userDetails,
+            LocalDateTime lastCreatedAt, int size) {
         if (size <= 0)
             size = 10;
 
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Post> postsPage = postRepository.findExplorePosts(category, pageable);
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+
+        UUID currentUserId = userDetails.getUserId();
+        Pageable pageable = PageRequest.of(0, size);
+        Page<Post> postsPage = (lastCreatedAt == null) ? postRepository.getExplorePosts(currentUserId, category, filter, pageable)
+                : postRepository.getExplorePostsAfter(currentUserId, category, lastCreatedAt, filter, pageable);
+
+        List<UUID> postIds = postsPage.stream().map(Post::getId).collect(Collectors.toList());
+
+        Map<UUID, Integer> likesCountMap = likeRepository.countByPostIds(postIds).stream()
+                .collect(Collectors.toMap(arr -> (UUID) arr[0], arr -> ((Long) arr[1]).intValue()));
+
+        Map<UUID, Integer> commentsCountMap = commentRepository.countByPostIds(postIds).stream()
+                .collect(Collectors.toMap(arr -> (UUID) arr[0], arr -> ((Long) arr[1]).intValue()));
+
+        Set<UUID> likedPostIds = new HashSet<>(likeRepository.findLikedPostIdsByUserId(currentUserId, postIds));
+
+        Set<UUID> bookmarkedPostIds = new HashSet<>(
+                bookmarkRepository.findBookmarkedPostIdsByUserId(currentUserId, postIds));
 
         List<FeedResponse> feedResponses = postsPage.getContent().stream()
                 .map(post -> entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(),
-                        currentUserId, 0, 0, false, false))
+                        currentUserId, likesCountMap.getOrDefault(post.getId(), 0),
+                        commentsCountMap.getOrDefault(post.getId(), 0), likedPostIds.contains(post.getId()),
+                        bookmarkedPostIds.contains(post.getId())))
                 .collect(Collectors.toList());
 
         return new FeedPageResponse(feedResponses, postsPage.getTotalElements(), postsPage.getNumber(),
@@ -312,22 +339,56 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public ResponseEntity<FeedResponse> getPostById(UUID id, UUID currentUserId) {
+    public FeedResponse getPostById(UUID id, CustomUserDetails userDetails) {
+
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+
         Post post = findPostById(id);
+        UUID currentUserId = userDetails.getUserId();
+        if (currentUserId == null) {
+            throw new FollowRequiredException(
+                    post.getAuthor().getId(),
+                    post.getAuthor().getUsername());
+        }
+
+        boolean isAuthor = post.getAuthor().getId().equals(currentUserId);
+
+        Follow follow = followRepository.findFollowersByFollowed_Id(post.getAuthor().getId()).stream()
+                .filter(f -> f.getFollower().getId().equals(currentUserId))
+                .findFirst()
+                .orElse(null);
+
+        if (!isAuthor && follow == null) {
+            throw new FollowRequiredException(
+                    post.getAuthor().getId(),
+                    post.getAuthor().getUsername());
+        }
+
         int likesCount = likeRepository.countByPostId(post.getId());
         int commentsCount = commentRepository.countByPostId(post.getId());
         boolean isLiked = likeRepository.existsByPostIdAndUserId(post.getId(), currentUserId);
         boolean isBookmarked = bookmarkRepository.existsByPostIdAndUserId(post.getId(), currentUserId);
-        return ResponseEntity
-                .ok(entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(), currentUserId,
-                        likesCount, commentsCount, isLiked, isBookmarked));
+
+        return entityToDto.convertToFeedResponse(
+                post,
+                post.getMedia(),
+                post.getCategories(),
+                currentUserId,
+                likesCount,
+                commentsCount,
+                isLiked,
+                isBookmarked);
     }
 
     @Transactional(readOnly = true)
-    public FeedPageResponse getPostsByAuthorId(UUID authorId, UUID currentUserId, LocalDateTime lastCreatedAt,
+    public FeedPageResponse getPostsByAuthorId(UUID authorId, CustomUserDetails userDetails, LocalDateTime lastCreatedAt,
             int size) {
         if (size <= 0)
             size = 10;
+
+        UUID currentUserId = userDetails.getUserId();
 
         Pageable pageable = PageRequest.of(0, size);
         List<Post> posts = (lastCreatedAt == null)
@@ -343,11 +404,14 @@ public class PostService {
                 .collect(Collectors.toMap(arr -> (UUID) arr[0], arr -> ((Long) arr[1]).intValue()));
 
         Set<UUID> likedPostIds = new HashSet<>(likeRepository.findLikedPostIdsByUserId(currentUserId, postIds));
+        Set<UUID> bookmarkedPostIds = new HashSet<>(
+                bookmarkRepository.findBookmarkedPostIdsByUserId(currentUserId, postIds));
 
         List<FeedResponse> feedResponses = posts.stream()
                 .map(post -> entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(),
                         currentUserId, likesCountMap.getOrDefault(post.getId(), 0),
-                        commentsCountMap.getOrDefault(post.getId(), 0), likedPostIds.contains(post.getId()), false))
+                        commentsCountMap.getOrDefault(post.getId(), 0), likedPostIds.contains(post.getId()),
+                        bookmarkedPostIds.contains(post.getId())))
                 .collect(Collectors.toList());
 
         return new FeedPageResponse(feedResponses, posts.size(), 0, size, 1, posts.size() < size);
@@ -417,8 +481,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public Post findPostById(UUID postId) {
         return postRepository.findById(postId)
-                .orElseThrow(() -> new com.zone.blog.exception.ResourceNotFoundException("POST_NOT_FOUND",
-                        "Post not found"));
+            .orElseThrow(() -> new NotFoundException("Post not found"));
     }
 
     public String deletePostsByAuthorId(UUID authorId) {

@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.zone.blog.exception.BadRequestException;
 import com.zone.blog.model.Follow;
 import com.zone.blog.model.User;
 import com.zone.blog.repository.FollowRepository;
@@ -35,22 +36,30 @@ public class FollowService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public String followUser(User currentUser, User userToFollow) {
-        Follow follow = new Follow();
-        follow.setFollower(currentUser);
-        follow.setFollowed(userToFollow);
-        followRepository.save(follow);
-        return "Followed successfully";
+    public void followUser(User currentUser, User userToFollow) {
+        if (currentUser.getId().equals(userToFollow.getId())) {
+            throw new BadRequestException("Cannot follow yourself");
+        }
+        Follow follow = followRepository.findByFollower_IdAndFollowed_Id(currentUser.getId(), userToFollow.getId());
+        if (follow != null) {
+            throw new BadRequestException("Already following");
+        }
+        Follow newFollow = new Follow();
+        newFollow.setFollower(currentUser);
+        newFollow.setFollowed(userToFollow);
+        followRepository.save(newFollow);
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public String unfollowUser(User currentUser, User userToUnfollow) {
+    public void unfollowUser(User currentUser, User userToUnfollow) {
+        if (currentUser.getId().equals(userToUnfollow.getId())) {
+            throw new BadRequestException("Cannot unfollow yourself");
+        }
         Follow follow = followRepository.findByFollower_IdAndFollowed_Id(currentUser.getId(), userToUnfollow.getId());
         if (follow != null) {
             followRepository.delete(follow);
-            return "Unfollowed successfully";
         } else {
-            return "Not following";
+            throw new BadRequestException("Not following");
         }
     }
 

@@ -4,12 +4,16 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.zone.blog.config.CustomUserDetails;
 import com.zone.blog.dto.request.CommentRequest;
 import com.zone.blog.dto.response.CommentDTO;
+import com.zone.blog.exception.ForbiddenException;
+import com.zone.blog.exception.NotFoundException;
+import com.zone.blog.exception.UnauthorizedException;
 import com.zone.blog.helper.EntityToDto;
 import com.zone.blog.model.Comment;
 import com.zone.blog.model.Post;
@@ -54,25 +58,24 @@ public class CommentService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public ResponseEntity<String> deleteComment(Long commentId, UUID userId) {
-        Comment comment = findCommentById(commentId);
-        if (comment == null) {
-            return ResponseEntity.notFound().build();
+    public String deleteComment(Long commentId, CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
         }
         
-        if (!comment.getAuthor().getId().equals(userId)) {
-            return ResponseEntity.status(403).body("You are not authorized to delete this comment");
+        Comment comment = findCommentById(commentId);
+        if (!comment.getAuthor().getId().equals(userDetails.getUserId())) {
+            throw new ForbiddenException("You are not authorized to delete this comment");
         }
 
         commentRepository.delete(comment);  
-        return ResponseEntity.ok("Comment deleted successfully");
+        return "Comment deleted successfully";
     }
 
     @Cacheable(value = "comments", key = "#commentId")
     @Transactional(readOnly = true)
     public Comment findCommentById(Long commentId) {
         return commentRepository.findById(commentId)
-                .orElseThrow(() -> new com.zone.blog.exception.ResourceNotFoundException("COMMENT_NOT_FOUND",
-                        "Comment not found"));
+                .orElseThrow(() -> new NotFoundException("Comment not found"));
     }
 }

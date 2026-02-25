@@ -1,5 +1,6 @@
 package com.zone.blog.controller;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.zone.blog.config.CustomUserDetails;
@@ -37,42 +39,41 @@ public class PostController {
     @GetMapping("/post/{id}")
     public ResponseEntity<FeedResponse> getPostById(@PathVariable UUID id,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return postService.getPostById(id, userDetails.getUserId());
+        return ResponseEntity.ok(postService.getPostById(id, userDetails));
     }
 
     @PostMapping("/create_post")
     public ResponseEntity<FeedResponse> createPost(@Valid @ModelAttribute PostRequest postData) {
-        return postService.createPost(postData);
+        return ResponseEntity.ok(postService.createPost(postData));
     }
 
     @PutMapping("edit")
     public ResponseEntity<FeedResponse> updatePost(@Valid @ModelAttribute PostRequest postData) {
-        return postService.updatePost(postData);
+        return ResponseEntity.ok(postService.updatePost(postData));
     }
 
     @PostMapping("/like")
     public ResponseEntity<FeedResponse> likePost(@Valid @RequestBody LikeRequest likeRequest) {
-        return postService.likePost(UUID.fromString(likeRequest.getPostId()), UUID.fromString(likeRequest.getUserId()));
+        return ResponseEntity.ok(postService.likePost(UUID.fromString(likeRequest.getPostId()), UUID.fromString(likeRequest.getUserId())));
     }
     
     @PostMapping("/bookmark")
     public ResponseEntity<FeedResponse> bookmarkPost(@Valid @RequestBody UUID postId, @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return postService.bookmarkPost(postId, userDetails.getUserId());
+        return ResponseEntity.ok(postService.bookmarkPost(postId, userDetails));
     }
 
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<String> deletePost(@PathVariable UUID id, @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return postService.deletePost(id, userDetails);
+        return ResponseEntity.ok(postService.deletePost(id, userDetails));
     }
 
     @GetMapping("/explore")
     public ResponseEntity<FeedPageResponse> explore(
-            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page,
-            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "10") int size,
-            @org.springframework.web.bind.annotation.RequestParam(required = false) String filter,
-            @org.springframework.web.bind.annotation.RequestParam(required = false) Long category,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String filter,
+            @RequestParam(required = false) Long category,
+            @RequestParam(required = false) LocalDateTime lastCreatedAt,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        UUID userId = userDetails == null ? null : userDetails.getUserId();
-        return ResponseEntity.ok(postService.getExplorePosts(filter, category, userId, page, size));
+        return ResponseEntity.ok(postService.getExplorePosts(filter, category, userDetails, lastCreatedAt, size));
     }
 }

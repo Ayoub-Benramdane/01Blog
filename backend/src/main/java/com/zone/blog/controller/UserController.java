@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -27,6 +26,10 @@ import com.zone.blog.dto.request.UpdateUserInfoRequest;
 import com.zone.blog.dto.response.FeedPageResponse;
 import com.zone.blog.dto.response.UpdateUserInfoResponse;
 import com.zone.blog.dto.response.UserDTO;
+import com.zone.blog.exception.FollowRequiredException;
+import com.zone.blog.exception.ForbiddenException;
+import com.zone.blog.exception.NotFoundException;
+import com.zone.blog.exception.UnauthorizedException;
 import com.zone.blog.helper.EntityToDto;
 import com.zone.blog.model.User;
 import com.zone.blog.service.FollowService;
@@ -62,17 +65,12 @@ public class UserController {
             @PathVariable String username,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw new UnauthorizedException("Unauthorized");
         }
 
         User user = userService.getUserByUsername(username);
-        if (user == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        UserDTO userDTO = entityToDto.convertToUserDTO(userDetails, user);
-
-        return ResponseEntity.ok(userDTO);
+        
+        return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, user));
     }
 
     @GetMapping("/{username}/followers")
@@ -80,14 +78,10 @@ public class UserController {
             @PathVariable String username,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw new UnauthorizedException("Unauthorized");
         }
 
         User user = userService.getUserByUsername(username);
-        if (user == null) {
-            return ResponseEntity.notFound().build();
-        }
-
         List<User> followers = followService.getFollowers(user.getId());
 
         return ResponseEntity.ok(followers.stream().map(u -> entityToDto.convertToUserDTO(userDetails, u)).toList());
@@ -98,13 +92,10 @@ public class UserController {
             @PathVariable String username,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw new UnauthorizedException("Unauthorized");
         }
 
         User user = userService.getUserByUsername(username);
-        if (user == null) {
-            return ResponseEntity.notFound().build();
-        }
 
         List<User> following = followService.getFollowing(user.getId());
 
@@ -112,24 +103,21 @@ public class UserController {
     }
 
     @PutMapping("update-info")
-    public UpdateUserInfoResponse updateUser(
+    public ResponseEntity<UpdateUserInfoResponse> updateUser(
             @Valid @ModelAttribute UpdateUserInfoRequest updatedUser,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         if (userDetails == null) {
-            return new UpdateUserInfoResponse(null, null, "Unauthorized");
+            throw new UnauthorizedException("Unauthorized");
         }
-        User existingUser = userService.getUserById(updatedUser.getId());
 
-        if (existingUser == null) {
-            return new UpdateUserInfoResponse(null, null, "User not found");
-        }
+        User existingUser = userService.getUserById(updatedUser.getId());
 
         userService.updateUserInfo(existingUser, updatedUser);
         UserDetails newUserDetails = customUserDetailsService.loadUserByUsername(updatedUser.getUsername());
 
-        return new UpdateUserInfoResponse(entityToDto.convertToUserDTO(userDetails, existingUser),
-                jwtService.generateToken(newUserDetails), null);
+        return ResponseEntity.ok(new UpdateUserInfoResponse(entityToDto.convertToUserDTO(userDetails, existingUser),
+            jwtService.generateToken(newUserDetails), null));
     }
 
     @PutMapping("update-email")
@@ -137,19 +125,14 @@ public class UserController {
             @Valid @RequestBody UpdateEmailRequest newEmail,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new UpdateUserInfoResponse(null, null, "Unauthorized"));
+            throw new UnauthorizedException("Unauthorized");
         }
 
         User existingUser = userService.getUserById(userDetails.getUserId());
-        if (existingUser == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new UpdateUserInfoResponse(null, null, "User not found"));
-        }
-
+        
         userService.updateUserEmail(existingUser, newEmail.getNewEmail());
         return ResponseEntity
-                .ok(new UpdateUserInfoResponse(entityToDto.convertToUserDTO(userDetails, existingUser), null, null));
+            .ok(new UpdateUserInfoResponse(entityToDto.convertToUserDTO(userDetails, existingUser), null, null));
     }
 
     @PutMapping("update-password")
@@ -157,12 +140,10 @@ public class UserController {
             @Valid @RequestBody UpdatePasswordRequest newPassword,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
+            throw new UnauthorizedException("Unauthorized");
         }
         User existingUser = userService.getUserById(userDetails.getUserId());
-        if (existingUser == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
-        }
+        
         userService.updateUserPassword(existingUser, newPassword.getNewPassword());
         return ResponseEntity.ok("Password updated successfully");
     }
@@ -174,16 +155,16 @@ public class UserController {
             @RequestParam(required = false) LocalDateTime lastCreatedAt,
             @RequestParam(defaultValue = "10") int size) {
 
-        User user = userService.getUserById(userId);
-        if (user == null) {
-            System.out.println("User not found with ID: " + userId);
-            return ResponseEntity.notFound().build();
-        } else if (!userId.equals(userDetails.getUserId())
-                && !followService.isFollowing(userDetails.getUserId(), userId)) {
-
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
         }
-        return ResponseEntity.ok(postService.getPostsByAuthorId(userId, userDetails.getUserId(), lastCreatedAt, size));
+
+        User user = userService.getUserById(userId);
+        if (!userId.equals(userDetails.getUserId())
+                && !followService.isFollowing(userDetails.getUserId(), userId)) {
+            throw new FollowRequiredException(user.getId(), user.getUsername());
+        }
+        return ResponseEntity.ok(postService.getPostsByAuthorId(userId, userDetails, lastCreatedAt, size));
     }
 
     @GetMapping("likes")
@@ -193,11 +174,15 @@ public class UserController {
             @RequestParam(required = false) LocalDateTime lastCreatedAt,
             @RequestParam(defaultValue = "10") int size) {
 
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+
         User user = userService.getUserById(userId);
         if (user == null) {
-            return ResponseEntity.notFound().build();
+            throw new NotFoundException("User not found");
         } else if (!userId.equals(userDetails.getUserId())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Forbidden");
         }
         return ResponseEntity.ok(postService.getLikedPostsByUserId(userDetails.getUserId(), lastCreatedAt, size));
     }
@@ -209,12 +194,15 @@ public class UserController {
             @RequestParam(required = false) LocalDateTime lastCreatedAt,
             @RequestParam(defaultValue = "10") int size) {
 
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+
         User user = userService.getUserById(userId);
         if (user == null) {
-            System.out.println("User not found with ID: " + userId);
-            return ResponseEntity.notFound().build();
+            throw new NotFoundException("User not found");
         } else if (!userId.equals(userDetails.getUserId())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            throw new ForbiddenException("Forbidden");
         }
         return ResponseEntity.ok(postService.getBookmarkedPostsByUserId(userDetails.getUserId(), lastCreatedAt, size));
     }
@@ -224,25 +212,15 @@ public class UserController {
             @PathVariable UUID id,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw new UnauthorizedException("Unauthorized");
         }
 
         User userToFollow = userService.getUserById(id);
         if (userToFollow == null) {
-            return ResponseEntity.notFound().build();
+            throw new NotFoundException("User not found");
         }
 
-        String response = followService.followUser(userService.getUserById(userDetails.getUserId()), userToFollow);
-
-        if (response.contains("Already following")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } else if (response.contains("Cannot follow yourself")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } else if (response.contains("User not found")) {
-            return ResponseEntity.notFound().build();
-        } else if (!response.contains("Followed successfully")) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        followService.followUser(userService.getUserById(userDetails.getUserId()), userToFollow);
 
         return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, userService.getUserById(id)));
     }
@@ -252,25 +230,15 @@ public class UserController {
             @PathVariable UUID id,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw new UnauthorizedException("Unauthorized");
         }
 
         User userToUnfollow = userService.getUserById(id);
         if (userToUnfollow == null) {
-            return ResponseEntity.notFound().build();
+            throw new NotFoundException("User not found");
         }
 
-        String response = followService.unfollowUser(userService.getUserById(userDetails.getUserId()), userToUnfollow);
-
-        if (response.contains("Not following")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } else if (response.contains("Cannot unfollow yourself")) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        } else if (response.contains("User not found")) {
-            return ResponseEntity.notFound().build();
-        } else if (!response.contains("Unfollowed successfully")) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        followService.unfollowUser(userService.getUserById(userDetails.getUserId()), userToUnfollow);
 
         return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, userService.getUserById(id)));
     }
@@ -279,12 +247,12 @@ public class UserController {
     public ResponseEntity<String> deleteAccount(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Unauthorized");
+            throw new UnauthorizedException("Unauthorized");
         }
 
         User existingUser = userService.getUserById(userDetails.getUserId());
         if (existingUser == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+            throw new NotFoundException("User not found");
         }
 
         postService.deletePostsByAuthorId(existingUser.getId());
