@@ -113,27 +113,16 @@ export class ProfileComponent implements OnInit {
       error: (err) => {
         console.error('Error loading profile:', err);
         this.profileLoading = false;
-        if (err.status === 404) {
-          this.router.navigate(['/not-found']);
-        } else if (err.status === 401) {
-          this.router.navigate(['/unauthorized']);
-        } else if (err.status === 500 || err.status === 503) {
-          this.router.navigate(['/server-error']);
-        } else if (err.status === 429) {
-          this.snackBar.open('Too many requests. Please try again later.', '', {
-            duration: 3000,
-            panelClass: ['error-snackbar'],
-          });
-        } else {
-          this.router.navigate(['/not-found']);
-        }
         this.cdr.detectChanges();
+        // Error handling is now done by ErrorHandlerInterceptor
       },
     });
   }
 
   // Load posts of this user
   loadUserPosts(user: User, append: boolean = false) {
+    console.log(' Loading posts for user:', user, 'Append:', append);
+
     if (!user?.id || this.postsLoading || (append && !this.hasMore)) return;
     this.postsLoading = true;
 
@@ -175,22 +164,12 @@ export class ProfileComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error loading posts:', err);
-        if (err.status === 401) {
-          this.router.navigate(['/unauthorized']);
-        } else if (err.status === 500 || err.status === 503) {
-          this.router.navigate(['/server-error']);
-        } else if (err.status === 429) {
-          this.snackBar.open('Too many requests. Please try again later.', '', {
-            duration: 3000,
-            panelClass: ['error-snackbar'],
-          });
-        } else if (err.status === 403) {
+        this.postsLoading = false;
+        if (err.status === 403) {
           this.isFollowing = false;
-          this.postsLoading = false;
-        } else {
-          this.router.navigate(['/not-found']);
         }
         this.cdr.detectChanges();
+        // Other error handling is done by ErrorHandlerInterceptor
       },
     });
   }
@@ -247,22 +226,12 @@ export class ProfileComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error loading liked posts:', err);
-        if (err.status === 401) {
-          this.router.navigate(['/unauthorized']);
-        } else if (err.status === 500 || err.status === 503) {
-          this.router.navigate(['/server-error']);
-        } else if (err.status === 429) {
-          this.snackBar.open('Too many requests. Please try again later.', '', {
-            duration: 3000,
-            panelClass: ['error-snackbar'],
-          });
-        } else if (err.status === 403) {
+        this.postsLoading = false;
+        if (err.status === 403) {
           this.isFollowing = false;
-          this.postsLoading = false;
-        } else {
-          this.router.navigate(['/not-found']);
         }
         this.cdr.detectChanges();
+        // Other error handling is done by ErrorHandlerInterceptor
       },
     });
   }
@@ -388,6 +357,7 @@ export class ProfileComponent implements OnInit {
 
         this.user.update((user) => {
           user!.followersCount += 1;
+          console.log(user);
           return user;
         });
       },
@@ -444,23 +414,7 @@ export class ProfileComponent implements OnInit {
             });
           },
           error: (err) => {
-            if (err.status === 401) {
-              this.router.navigate(['/unauthorized']);
-            } else if (err.status === 500 || err.status === 503) {
-              this.router.navigate(['/server-error']);
-            } else if (err.status === 429) {
-              this.snackBar.open('Too many requests. Please try again later.', '', {
-                duration: 3000,
-                panelClass: ['error-snackbar'],
-              });
-            } else if (err.status === 404) {
-              this.router.navigate(['/not-found']);
-            } else {
-              this.snackBar.open(err.error?.message || 'Failed to unfollow user. Please try again.', '', {
-                duration: 3000,
-                panelClass: ['error-snackbar'],
-              });
-            }
+            // Error handling is done by ErrorHandlerInterceptor
             this.cdr.detectChanges();
           },
         });
@@ -487,6 +441,7 @@ export class ProfileComponent implements OnInit {
       this.saveImageChanges(true, file);
     }
   }
+
   onCoverSelected(event: Event) {
     const input = event.target as HTMLInputElement;
 
@@ -518,48 +473,54 @@ export class ProfileComponent implements OnInit {
       formData.append('cover', file!);
     }
     this.userService.updateProfile(formData).subscribe({
-        next: (updatedUser) => {
-          console.log('user updated: ', updatedUser);
-
-          if (updatedUser.error) {
-            this.snackBar.open('Failed to update profile: ' + updatedUser.error, '', {
-              duration: 3000,
-              panelClass: ['error-snackbar'],
-            });
-          } else {
-            this.snackBar.open(avatar ? 'Avatar updated successfully!' : 'Cover updated successfully!', '', {
+      next: (updatedUser) => {
+        if (updatedUser.error) {
+          this.snackBar.open('Failed to update profile: ' + updatedUser.error, '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+        } else {
+          this.snackBar.open(
+            avatar ? 'Avatar updated successfully!' : 'Cover updated successfully!',
+            '',
+            {
               duration: 3000,
               panelClass: ['success-snackbar'],
-            });
-            setTimeout(() => {
-              this.router.navigate(['/profile/me']);
-            }, 2000);
-          }
-        },
-        error: (err) => {
-          console.error('Error updating profile:', err);
-          if (err.status === 429) {
-            this.snackBar.open('Too many requests. Please try again later.', '', {
+            },
+          );
+
+          this.loadUserPosts(this.user()!);
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => {
+        console.error('Error updating profile:', err);
+        if (err.status === 429) {
+          this.snackBar.open('Too many requests. Please try again later.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+        } else if (err.status === 401) {
+          this.snackBar.open('Unauthorized. Please log in again.', '', {
+            duration: 3000,
+            panelClass: ['error-snackbar'],
+          });
+        } else if (err.status === 500 || err.status === 503) {
+          this.router.navigate(['/server-error']);
+        } else if (err.status === 404) {
+          this.router.navigate(['/not-found']);
+        } else {
+          this.snackBar.open(
+            err.error?.message || 'Failed to update profile. Please try again.',
+            '',
+            {
               duration: 3000,
               panelClass: ['error-snackbar'],
-            });
-          } else if (err.status === 401) {
-            this.snackBar.open('Unauthorized. Please log in again.', '', {
-              duration: 3000,
-              panelClass: ['error-snackbar'],
-            });
-          } else if (err.status === 500 || err.status === 503) {
-            this.router.navigate(['/server-error']);
-          } else if (err.status === 404) {
-            this.router.navigate(['/not-found']);
-          } else {
-            this.snackBar.open(err.error?.message || 'Failed to update profile. Please try again.', '', {
-              duration: 3000,
-              panelClass: ['error-snackbar'],
-            });
-          }
-        },
-      });
+            },
+          );
+        }
+      },
+    });
   }
 
   openFollowersModal(): void {
@@ -640,5 +601,16 @@ export class ProfileComponent implements OnInit {
 
   trackByPostId(index: number, post: Post) {
     return post.id;
+  }
+
+  updateFollowersCount(action: 'follow' | 'unfollow') {
+    const current = this.user();
+    if (!current) return;
+
+    if (action === 'follow') {
+      current.followingCount++;
+    } else {
+      current.followingCount--;
+    }
   }
 }

@@ -41,6 +41,26 @@ export class SettingsComponent implements OnInit {
   coverChange: boolean = false;
   avatarPreview: string | null = null;
   coverPreview: string | null = null;
+  
+  notificationSettings = {
+    newFollowers: true,
+    likes: true,
+    comments: true,
+    newPosts: false,
+    emailNotifications: true,
+  };
+
+  privacySettings = {
+    profileVisibility: 'public',
+    showEmail: false,
+    showPhone: false,
+    allowTagging: true,
+  };
+
+  appearanceSettings = {
+    theme: 'light',
+    compactMode: false,
+  };
 
   profileForm!: FormGroup;
 
@@ -81,21 +101,8 @@ export class SettingsComponent implements OnInit {
       error: (err) => {
         console.error('Error loading profile:', err);
         this.loading = false;
-        if (err.status === 404) {
-          this.router.navigate(['/not-found']);
-        } else if (err.status === 401) {
-          this.router.navigate(['/unauthorized']);
-        } else if (err.status === 500 || err.status === 503) {
-          this.router.navigate(['/server-error']);
-        } else if (err.status === 429) {
-          this.snackBar.open('Too many requests. Please try again later.', '', {
-            duration: 3000,
-            panelClass: ['error-snackbar'],
-          });
-        } else {
-          this.router.navigate(['/not-found']);
-        }
         this.cdr.detectChanges();
+        // Error handling is done by ErrorHandlerInterceptor
       },
     });
   }
@@ -193,26 +200,7 @@ export class SettingsComponent implements OnInit {
         },
         error: (err) => {
           console.error('Error updating profile:', err);
-          if (err.status === 429) {
-            this.snackBar.open('Too many requests. Please try again later.', '', {
-              duration: 3000,
-              panelClass: ['error-snackbar'],
-            });
-          } else if (err.status === 401) {
-            this.snackBar.open('Unauthorized. Please log in again.', '', {
-              duration: 3000,
-              panelClass: ['error-snackbar'],
-            });
-          } else if (err.status === 500 || err.status === 503) {
-            this.router.navigate(['/server-error']);
-          } else if (err.status === 404) {
-            this.router.navigate(['/not-found']);
-          } else {
-            this.snackBar.open(err.error?.message || 'Failed to update profile. Please try again.', '', {
-              duration: 3000,
-              panelClass: ['error-snackbar'],
-            });
-          }
+          // Error handling is done by ErrorHandlerInterceptor
         },
       });
     }
@@ -439,5 +427,27 @@ export class SettingsComponent implements OnInit {
             });
         }
       });
+  }
+
+  savePrivacy(): void {
+    console.log('Saving privacy settings:', this.privacySettings);
+    // Implement privacy settings save
+  }
+
+  // Notification Section Methods
+  saveNotifications(): void {
+    console.log('Saving notification settings:', this.notificationSettings);
+    // Implement notification settings save
+  }
+
+  // Appearance Section Methods
+  setTheme(theme: string): void {
+    this.appearanceSettings.theme = theme;
+    this.saveAppearance();
+  }
+
+  saveAppearance(): void {
+    console.log('Saving appearance settings:', this.appearanceSettings);
+    // Implement appearance settings save
   }
 }

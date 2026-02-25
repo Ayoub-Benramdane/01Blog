@@ -48,6 +48,7 @@ export class FollowersComponent implements OnInit {
   @Input() activeTab: 'followers' | 'following' = 'followers';
   @Output() closed = new EventEmitter<void>();
   @Output() tabChanged = new EventEmitter<'followers' | 'following'>();
+  @Output() followChanged = new EventEmitter<'follow' | 'unfollow'>();
 
   followers: WritableSignal<User[]> = signal([]);
   following: WritableSignal<User[]> = signal([]);
@@ -133,6 +134,7 @@ export class FollowersComponent implements OnInit {
     action$.subscribe({
       next: () => {
         user.following = !user.following;
+        user.following ? this.followChanged.emit('follow') : this.followChanged.emit('unfollow');
         this.loadingAction = null;
         this.snackBar.open(user.following ? `Now following ${user.firstname}!` : `Unfollowed ${user.firstname}!`, '', {
           duration: 2000,

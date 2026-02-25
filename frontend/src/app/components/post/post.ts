@@ -93,11 +93,20 @@ export class PostComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        console.error('Error loading post:', err);
         this.loading = false;
         if (err.status === 404) {
           this.router.navigate(['/not-found']);
-        } else if (err.status === 401 || err.status === 403) {
+        } else if (err.status === 403) {
+          console.log(err);
+          
+          this.router.navigate(['/required-follow'], {
+            queryParams: {
+              author: err.error?.author || '',
+              name: err.error?.name || '',
+              postId: this.route.snapshot.params['id'],
+            },
+          });
+        } else if (err.status === 401) {
           this.router.navigate(['/unauthorized']);
         } else if (err.status === 500 || err.status === 503) {
           this.router.navigate(['/server-error']);

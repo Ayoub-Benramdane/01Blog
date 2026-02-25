@@ -142,6 +142,11 @@ export class HomeComponent implements OnInit {
             return post;
           });
         });
+        this.snackBar.open(this.posts().find(p => p.id === postId)?.isBookmarked ? 'Post bookmarked!' : 'Bookmark removed!', '', {
+          duration: 2000,
+          panelClass: ['success-snackbar'],
+        });
+        this.cdr.detectChanges();
       },
     });
 
@@ -379,6 +384,29 @@ export class HomeComponent implements OnInit {
           },
         });
     }, 1000);
+  }
+
+  sharePost(postId: string): void {
+    if (!postId) return;
+
+    const postUrl = `${window.location.origin}/post/${postId}`;
+
+    navigator.clipboard
+      .writeText(postUrl)
+      .then(() => {
+        this.snackBar.open('Link copied to clipboard!', '', {
+          duration: 2000,
+          panelClass: ['success-snackbar'],
+        });
+      })
+      .catch((err) => {
+        this.snackBar.open('Failed to copy link to clipboard.', '', {
+          duration: 3000,
+          panelClass: ['error-snackbar'],
+        });
+      });
+
+    this.activePostMenu = null;
   }
 
   goToPost(postId: string) {

@@ -1,19 +1,23 @@
-import { Component, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit,
+  Signal,
+  signal,
+  WritableSignal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { TimeAgoPipe } from '../../shared/pipe/time-ago.pipe';
 import { AppDialogService } from '../../services/dialog.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PostService } from '../../services/post.service';
 import { Post as PostModel, FeedResponse, Post } from '../../models/post.model';
 import { environment } from '../../../environments/environments';
-
-interface Category {
-  id: number;
-  name: string;
-}
-
-
+import { CategoryService } from '../../services/category.service';
+import { User } from '../../models/user.model';
+import { UserService } from '../../services/user.service';
+import { Category } from '../../models/category.model';
 
 @Component({
   selector: 'app-explore',
@@ -24,9 +28,9 @@ interface Category {
 })
 export class ExploreComponent implements OnInit {
   // Data
-  posts: PostModel[] = [];
-  categories: Category[] = [];
-  currentUser: any = null;
+  posts: WritableSignal<Post[]> = signal([]);
+  categories: WritableSignal<Category[]> = signal([]);
+  currentUser!: Signal<User | null>;
 
   // Filters
   activeFilter: string = 'all'; // all, trending, latest, popular
@@ -42,62 +46,43 @@ export class ExploreComponent implements OnInit {
   activePostMenu: string | null = null;
 
   constructor(
+    private router: Router,
     private dialog: AppDialogService,
     private snackBar: MatSnackBar,
-    private postService: PostService
+    private postService: PostService,
+    private userService: UserService,
+    private categoryService: CategoryService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit() {
-    this.loadCurrentUser();
+    this.currentUser = this.userService.currentUser;
     this.loadCategories();
     this.loadPosts();
   }
 
-  loadCurrentUser() {
-    // Get current user from auth service
-    // this.authService.getCurrentUser().subscribe({
-    //   next: (user) => {
-    //     this.currentUser = user;
-    //   }
-    // });
-
-    // Temporary mock data
-    this.currentUser = {
-      id: 1,
-      username: 'current_user',
-      firstname: 'Current',
-      lastname: 'User',
-    };
-  }
-
   loadCategories() {
-    // Load categories from service
-    // this.categoryService.getCategories().subscribe({
-    //   next: (categories) => {
-    //     this.categories = categories;
-    //   }
-    // });
-
-    // Temporary mock data
-    this.categories = [
-      { id: 1, name: 'Technology' },
-      { id: 2, name: 'Education' },
-      { id: 3, name: 'Design' },
-      { id: 4, name: 'Programming' },
-      { id: 5, name: 'Travel' },
-      { id: 6, name: 'Food' },
-      { id: 7, name: 'Fitness' },
-      { id: 8, name: 'Music' },
-    ];
+    this.categoryService.getTopCategories().subscribe({
+      next: (categories) => {
+        console.log(categories);
+        
+        this.categories.set(categories);
+        this.cdr.detectChanges();
+      },
+    });
+    this.loading = false;
   }
 
   loadPosts(append: boolean = false) {
     if (this.loading || !this.hasMore) return;
     this.loading = true;
 
+    const lastPost = this.posts().length > 0 ? this.posts()[this.posts().length - 1] : null;
+    const lastCreatedAt = lastPost ? lastPost.createdAt : null;
+
     this.postService
       .getExplorePosts({
-        page: this.currentPage,
+        lastCreatedAt: lastCreatedAt || undefined,
         size: this.pageSize,
         filter: this.activeFilter,
         category: this.selectedCategory,
@@ -112,30 +97,29 @@ export class ExploreComponent implements OnInit {
           });
 
           if (append) {
-            this.posts = [...this.posts, ...data.content];
+            this.posts.update((old) => [...old, ...data.content]);
           } else {
-            this.posts = data.content;
+            this.posts.set(data.content);
           }
-
           this.hasMore = !data.last;
           this.currentPage += 1;
           this.loading = false;
+          this.cdr.detectChanges();
         },
         error: (err) => {
           console.error('Error loading posts:', err);
           this.loading = false;
-          if (err.status === 401) {
-            // unauthorized
-          } else if (err.status === 500 || err.status === 503) {
-            // server error
-          } else if (err.status === 429) {
-            this.snackBar.open('Too many requests. Please try again later.', '', {
-              duration: 3000,
-              panelClass: ['error-snackbar'],
-            });
-          }
+          // Error handling is done by ErrorHandlerInterceptor
         },
       });
+  }
+
+  trackByPostId(index: number, post: Post) {
+    return post.id;
+  }
+
+  goToPost(postId: string) {
+    this.router.navigate(['/post', postId]);
   }
 
   // Filter Methods
@@ -143,7 +127,7 @@ export class ExploreComponent implements OnInit {
     this.activeFilter = filter;
     this.currentPage = 0;
     this.hasMore = true;
-    this.posts = [];
+    this.posts = signal([]);
     this.loadPosts(false);
   }
 
@@ -151,7 +135,7 @@ export class ExploreComponent implements OnInit {
     this.selectedCategory = categoryId;
     this.currentPage = 0;
     this.hasMore = true;
-    this.posts = [];
+    this.posts = signal([]);
     this.loadPosts(false);
   }
 
@@ -165,72 +149,9 @@ export class ExploreComponent implements OnInit {
     this.activePostMenu = this.activePostMenu === postId ? null : postId;
   }
 
-  toggleLike(post: Post) {
-    // this.postService.toggleLike(post.id).subscribe({
-    //   next: () => {
-    //     post.isLiked = !post.isLiked;
-    //     post.likesCount += post.isLiked ? 1 : -1;
-    //   }
-    // });
-
-    post.isLiked = !post.isLiked;
-    post.likesCount += post.isLiked ? 1 : -1;
-  }
-
   editPost(post: Post) {
     console.log('Edit post:', post.id);
     this.activePostMenu = null;
     // Navigate to edit or open modal
-  }
-
-  deletePost(postId: string) {
-    this.dialog.open({
-      title: 'Delete Post',
-      message: 'Are you sure you want to delete this post?',
-      type: 'confirmation',
-      confirmText: 'Delete',
-      cancelText: 'Cancel'
-    }).subscribe(confirmed => {
-      if (!confirmed) return;
-
-      // this.postService.deletePost(postId).subscribe({
-      //   next: () => {
-      //     this.posts = this.posts.filter(p => p.id !== postId);
-      //   },
-      //   error: (err) => {
-      //     console.error('Error deleting post:', err);
-      //   }
-      // });
-
-      this.posts = this.posts.filter((p) => p.id !== postId);
-      this.activePostMenu = null;
-      this.snackBar.open('Post deleted successfully!', '', {
-        duration: 3000,
-        panelClass: ['success-snackbar'],
-      });
-    });
-  }
-
-  sharePost(post: Post) {
-    const postUrl = `${window.location.origin}/post/${post.id}`;
-
-    if (navigator.share) {
-      navigator
-        .share({
-          title: post.title || 'Check out this post',
-          text: post.content.substring(0, 100) + '...',
-          url: postUrl,
-        })
-        .catch((err) => console.log('Error sharing:', err));
-    } else {
-      navigator.clipboard.writeText(postUrl).then(() => {
-        this.dialog.open({
-          title: 'Link Copied',
-          message: 'Link copied to clipboard!',
-          type: 'confirmation',
-          confirmText: 'OK'
-        }).subscribe();
-      });
-    }
   }
 }
