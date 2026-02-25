@@ -361,9 +361,36 @@
                   </a>
                 </div>
 
+                <div class="post-title">
+                  <p>{{ post.title }}</p>
+                </div>
+
                 <div class="post-content">
-                  <h3 *ngIf="post.title">{{ post.title }}</h3>
-                  <p>{{ post.content }}</p>
+                  <p>
+                    {{
+                      post.media && post.media.length > 0
+                        ? (post.content | slice: 0 : 200)
+                        : (post.content | slice: 0 : 1000)
+                    }}{{
+                      post.media && post.media.length > 0
+                        ? post.content.length > 200
+                          ? '...'
+                          : ''
+                        : post.content.length > 1000
+                          ? '...'
+                          : ''
+                    }}
+                    <span
+                      *ngIf="
+                        post.media && post.media.length > 0
+                          ? post.content.length > 200
+                          : post.content.length > 1000
+                      "
+                      class="show-more"
+                    >
+                      Show More
+                    </span>
+                  </p>
                 </div>
 
                 <!-- Categories -->
@@ -834,12 +861,15 @@
     [activeTab]="followersActiveTab"
     (closed)="closeFollowersModal()"
     (tabChanged)="onFollowersTabChanged($event)"
+    (followChanged)="updateFollowersCount($event)"
   ></app-followers>
+
   <app-followers
     *ngIf="showFollowingModal"
     [profileUsername]="user()?.username"
     [activeTab]="followingActiveTab"
     (closed)="closeFollowingModal()"
     (tabChanged)="onFollowingTabChanged($event)"
+    (followChanged)="updateFollowersCount($event)"
   ></app-followers>
 </div>

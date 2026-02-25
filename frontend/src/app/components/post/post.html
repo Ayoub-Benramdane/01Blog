@@ -34,16 +34,16 @@
           <div class="post-header">
             <div class="post-author">
               <img
-                [src]="post().author.avatar || 'ui/default-avatar.png'"
+                [src]="post()?.author?.avatar || 'ui/default-avatar.png'"
                 alt="Author avatar"
                 class="avatar-lg"
               />
               <div class="author-info">
-                <a [routerLink]="['/profile', post().author.username]" class="author-name">
-                  {{ post().author.firstname }} {{ post().author.lastname }}
+                <a [routerLink]="['/profile', post()?.author?.username]" class="author-name">
+                  {{ post()?.author?.firstname }} {{ post()?.author?.lastname }}
                 </a>
-                <span class="author-username">@{{ post().author.username }}</span>
-                <span class="post-time">{{ post().createdAt | timeAgo }}</span>
+                <span class="author-username">@{{ post()?.author?.username }}</span>
+                <span class="post-time">{{ post()?.createdAt | timeAgo }}</span>
               </div>
             </div>
 
@@ -141,20 +141,20 @@
           </div>
 
           <!-- Post Title -->
-          <div class="post-title" *ngIf="post().title">
-            <h1>{{ post().title }}</h1>
+          <div class="post-title" *ngIf="post()?.title">
+            <h1>{{ post()?.title }}</h1>
           </div>
 
           <!-- Post Content -->
           <div class="post-body">
-            <p>{{ post().content }}</p>
+            <p>{{ post()?.content }}</p>
           </div>
 
           <!-- Categories -->
-          <div class="post-categories" *ngIf="post().categories && post().categories.length > 0">
+          <div class="post-categories" *ngIf="post()?.categories && post()?.categories!.length > 0">
             <span
               class="category-tag"
-              *ngFor="let category of post().categories"
+              *ngFor="let category of post()?.categories"
               [style.color]="category.color"
               [style.background]="category.background"
             >
@@ -163,7 +163,7 @@
           </div>
 
           <!-- Post Media -->
-          <div class="post-media-single" *ngIf="post().media && post().media.length === 1">
+          <div class="post-media-single" *ngIf="post()?.media && post()?.media!.length === 1">
             <img
               *ngIf="post().media[0].type === 'IMAGE'"
               [src]="post().media[0].url"
@@ -177,8 +177,8 @@
           </div>
 
           <!-- Multiple Media -->
-          <div class="post-media" *ngIf="post().media && post().media.length > 1">
-            <ng-container *ngFor="let item of post().media">
+          <div class="post-media" *ngIf="post()?.media && post()?.media!.length > 1">
+            <ng-container *ngFor="let item of post()?.media">
               <img
                 *ngIf="item.type === 'IMAGE'"
                 [src]="item.url"
@@ -192,30 +192,30 @@
           <!-- Post Stats -->
           <div class="post-stats-detailed">
             <div class="stat-group" (click)="showLikesModal()">
-              <span class="stat-number">{{ post().likesCount || 0 }}</span>
-              <span class="stat-label">{{ post().likesCount === 1 ? 'Like' : 'Likes' }}</span>
+              <span class="stat-number">{{ post()?.likesCount || 0 }}</span>
+              <span class="stat-label">{{ post()?.likesCount === 1 ? 'Like' : 'Likes' }}</span>
             </div>
             <div class="stat-group">
-              <span class="stat-number">{{ post().commentsCount || 0 }}</span>
+              <span class="stat-number">{{ post()?.commentsCount || 0 }}</span>
               <span class="stat-label">{{
-                post().commentsCount === 1 ? 'Comment' : 'Comments'
+                post()?.commentsCount === 1 ? 'Comment' : 'Comments'
               }}</span>
             </div>
             <div class="stat-group">
-              <span class="stat-number">{{ post().viewsCount || 0 }}</span>
-              <span class="stat-label">View{{ post().viewsCount === 1 ? '' : 's' }}</span>
+              <span class="stat-number">{{ post()?.viewsCount || 0 }}</span>
+              <span class="stat-label">View{{ post()?.viewsCount === 1 ? '' : 's' }}</span>
             </div>
           </div>
 
           <!-- Post Actions -->
           <div class="post-actions-main">
-            <button class="action-btn" [class.active]="post().isLiked" (click)="toggleLike()">
+            <button class="action-btn" [class.active]="post()?.isLiked" (click)="toggleLike()">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="22"
                 height="22"
                 viewBox="0 0 24 24"
-                [attr.fill]="post().isLiked ? 'currentColor' : 'none'"
+                [attr.fill]="post()?.isLiked ? 'currentColor' : 'none'"
                 stroke="currentColor"
                 stroke-width="2"
                 stroke-linecap="round"
@@ -225,7 +225,7 @@
                   d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
                 ></path>
               </svg>
-              <span>{{ post().isLiked ? 'Liked' : 'Like' }}</span>
+              <span>{{ post()?.isLiked ? 'Liked' : 'Like' }}</span>
             </button>
             <button class="action-btn" (click)="focusCommentInput()">
               <svg
@@ -269,7 +269,7 @@
                 width="22"
                 height="22"
                 viewBox="0 0 24 24"
-                [attr.fill]="post().isBookmarked ? 'currentColor' : 'none'"
+                [attr.fill]="post()?.isBookmarked ? 'currentColor' : 'none'"
                 stroke="currentColor"
                 stroke-width="2"
                 stroke-linecap="round"
@@ -419,7 +419,7 @@
 
       <!-- Sidebar - Related Posts -->
       <aside class="sidebar" *ngIf="relatedPosts.length > 0">
-        <h3>More from {{ post().author.username }}</h3>
+        <h3>More from {{ post()?.author?.username }}</h3>
         <div class="related-posts">
           <a
             *ngFor="let relatedPost of relatedPosts"

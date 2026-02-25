@@ -113,7 +113,7 @@
               All
             </button>
             <button
-              *ngFor="let category of categories"
+              *ngFor="let category of categories()"
               class="category-chip"
               [class.active]="selectedCategory === category.id"
               (click)="selectCategory(category.id)"
@@ -141,25 +141,32 @@
         </div>
 
         <!-- Posts Grid -->
-        <div class="posts-grid" *ngIf="!loading && posts.length > 0">
-          <div class="post-card" *ngFor="let post of posts">
-            <!-- Post Header -->
+        <div class="posts-grid" *ngIf="!loading && posts().length > 0">
+          <div
+            class="post-card"
+            *ngFor="let post of posts(); trackBy: trackByPostId"
+            (click)="goToPost(post.id)"
+          >
             <div class="post-header">
-              <div class="post-author">
-                <img
-                  [src]="post.author.avatar || 'ui/default-avatar.png'"
-                  alt="Author avatar"
-                  class="avatar-md"
-                />
-                <div class="author-info">
-                  <a [routerLink]="['/profile', post.author.username]" class="author-name">
+              <a
+                [routerLink]="['/profile', post.author.username]"
+                (click)="$event.stopPropagation()"
+                class="author-name"
+              >
+                <div class="post-author">
+                  <img
+                    [src]="post.author.avatar || 'ui/default-avatar.png'"
+                    alt="Author avatar"
+                    class="avatar-md"
+                  />
+                  <div class="author-info">
                     {{ post.author.firstname }} {{ post.author.lastname }}
-                  </a>
-                  <span class="post-time">{{ post.createdAt | timeAgo }}</span>
+                    <span class="author-username">@{{ post.author.username }}</span>
+                    <span class="post-time">{{ post.createdAt | timeAgo }}</span>
+                  </div>
                 </div>
-              </div>
-
-              <div class="post-menu" (click)="togglePostMenu(post.id)">
+              </a>
+              <div class="post-menu" (click)="$event.stopPropagation(); togglePostMenu(post.id)">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -176,12 +183,9 @@
                   <circle cx="12" cy="19" r="1"></circle>
                 </svg>
 
+                <!-- Post Menu Dropdown -->
                 <div class="post-menu-dropdown" *ngIf="activePostMenu === post.id">
-                  <a
-                    class="menu-item"
-                    *ngIf="post.author.id === currentUser.id"
-                    (click)="editPost(post)"
-                  >
+                  <a class="menu-item" *ngIf="post.author.id !== currentUser()?.id">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="16"
@@ -193,122 +197,100 @@
                       stroke-linecap="round"
                       stroke-linejoin="round"
                     >
-                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                      <path d="m3 3 18 18"></path>
+                      <path d="M6 6v12c0 1.1.9 2 2 2h8"></path>
+                      <path d="M18 6V4c0-1.1-.9-2-2-2h-4c-1.1 0-2 .9-2 2"></path>
+                      <line x1="10" y1="11" x2="10" y2="17"></line>
+                      <line x1="14" y1="11" x2="14" y2="17"></line>
                     </svg>
-                    <span>Edit</span>
-                  </a>
-                  <a
-                    class="menu-item danger"
-                    *ngIf="post.author.id === currentUser?.id"
-                    (click)="deletePost(post.id)"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path
-                        d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-                      ></path>
-                    </svg>
-                    <span>Delete</span>
-                  </a>
-                  <a class="menu-item" *ngIf="post.author.id !== currentUser?.id">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
-                      <line x1="4" y1="22" x2="4" y2="15"></line>
-                    </svg>
-                    <span>Report</span>
+                    <span>Report post</span>
                   </a>
                 </div>
               </div>
             </div>
 
-            <!-- Post Title -->
-            <div class="post-title" *ngIf="post.title">
-              <h3>{{ post.title }}</h3>
+            <div class="post-title">
+              <p>{{ post.title }}</p>
             </div>
 
-            <!-- Post Content -->
             <div class="post-content">
-              <p>{{ post.content | slice: 0 : 200 }}{{ post.content.length > 200 ? '...' : '' }}</p>
-            </div>
-
-            <!-- Post Media -->
-            <div
-              class="post-media-single"
-              *ngIf="post.media && !post.media"
-              [routerLink]="['/post', post.id]"
-            >
-              <!-- <img *ngIf="post.media[0].type === 'IMAGE'" [src]="post.media[0].url" alt="Post image" />
-              <video *ngIf="post.media[0].type === 'VIDEO'" [src]="post.media[0].url"></video>
-              <div class="media-overlay" *ngIf="post.media[0].type === 'VIDEO'">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="48"
-                  height="48"
-                  viewBox="0 0 24 24"
-                  fill="white"
-                  stroke="white"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+              <p>
+                {{
+                  post.media && post.media.length > 0
+                    ? (post.content | slice: 0 : 200)
+                    : (post.content | slice: 0 : 1000)
+                }}{{
+                  post.media && post.media.length > 0
+                    ? post.content.length > 200
+                      ? '...'
+                      : ''
+                    : post.content.length > 1000
+                      ? '...'
+                      : ''
+                }}
+                <span
+                  *ngIf="
+                    post.media && post.media.length > 0
+                      ? post.content.length > 200
+                      : post.content.length > 1000
+                  "
+                  class="show-more"
                 >
-                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                </svg>
-              </div> -->
+                  Show More
+                </span>
+              </p>
             </div>
 
-            <!-- Multiple Media -->
-            <div
-              class="post-media"
-              *ngIf="post.media && post.media.length > 0"
-              [routerLink]="['/post', post.id]"
-            >
-              <ng-container *ngFor="let item of post.media; let i = index">
-                <img *ngIf="item.type === 'IMAGE' && i < 4" [src]="item.url" alt="Post image" />
-                <video *ngIf="item.type === 'VIDEO' && i < 4" [src]="item.url"></video>
-              </ng-container>
-            </div>
-
-            <!-- Categories -->
+            <!--Category-->
             <div class="post-categories" *ngIf="post.categories && post.categories.length > 0">
-              <span class="category-tag" *ngFor="let category of post.categories">
-                {{ category.name }}
+              <span
+                class="category-badge"
+                *ngFor="let category of post.categories"
+                [style.color]="category.color"
+                [style.background]="category.background"
+              >
+                {{ category.icon }} {{ category.name }}
               </span>
             </div>
 
-            <!-- Post Stats -->
+            <!-- Single Media (New Structure) -->
+            <div class="post-media-single" *ngIf="post.media && post.media.length === 1">
+              <img
+                *ngIf="post.media[0].type === 'IMAGE'"
+                [src]="post.media[0].url"
+                alt="Post image"
+              />
+              <video
+                *ngIf="post.media[0].type === 'VIDEO'"
+                [src]="post.media[0].url"
+                controls
+              ></video>
+            </div>
+
+            <!-- Multiple Media (New Structure) -->
+            <div class="post-media" *ngIf="post.media && post.media.length > 1">
+              <ng-container *ngFor="let item of post.media; let i = index">
+                <ng-container *ngIf="i < 4">
+                  <div class="media-item">
+                    <img *ngIf="item.type === 'IMAGE'" [src]="item.url" alt="Post image" />
+
+                    <video *ngIf="item.type === 'VIDEO'" [src]="item.url" controls></video>
+
+                    <div class="overlay" *ngIf="i === 3 && post.media.length > 4">
+                      +{{ post.media.length - 4 }}
+                    </div>
+                  </div>
+                </ng-container>
+              </ng-container>
+            </div>
+
             <div class="post-stats">
               <span class="stat-item">{{ post.likesCount || 0 }} likes</span>
               <span class="stat-item">{{ post.commentsCount || 0 }} comments</span>
             </div>
 
-            <!-- Post Actions -->
             <div class="post-actions">
-              <button
-                class="action-button"
-                [class.active]="post.isLiked"
-                (click)="toggleLike(post)"
-              >
+              <button class="action-button" [class.active]="post.isLiked">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -326,7 +308,7 @@
                 </svg>
                 <span>Like</span>
               </button>
-              <button class="action-button" [routerLink]="['/post', post.id]">
+              <button class="action-button">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -342,7 +324,7 @@
                 </svg>
                 <span>Comment</span>
               </button>
-              <button class="action-button" (click)="sharePost(post)">
+              <button class="action-button">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="20"
@@ -362,12 +344,28 @@
                 </svg>
                 <span>Share</span>
               </button>
+              <button class="action-button">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  [attr.fill]="post.isBookmarked ? 'currentColor' : 'none'"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Save</span>
+              </button>
             </div>
           </div>
         </div>
 
         <!-- Empty State -->
-        <div class="empty-state" *ngIf="!loading && posts.length === 0">
+        <div class="empty-state" *ngIf="!loading && posts().length === 0">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="100"
