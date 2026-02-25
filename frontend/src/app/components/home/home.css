@@ -236,6 +236,14 @@
   word-wrap: break-word;
 }
 
+.show-more {
+  color: #667eea;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  display: inline-block;
+}
+
 /* Categories */
 .post-categories {
   display: flex;
