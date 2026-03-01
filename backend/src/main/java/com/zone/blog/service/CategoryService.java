@@ -25,9 +25,7 @@ public class CategoryService {
     @Cacheable(value = "categories")
     @Transactional(readOnly = true)
     public List<CategoryDTO> getAllCategories() {
-        if (categoryRepository.count() == 0) {
-            seedDatabase.seedCategories();
-        }
+        
         
         List<Category> categories = categoryRepository.findAll();
         return categories.stream()

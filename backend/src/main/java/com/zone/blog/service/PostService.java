@@ -14,9 +14,11 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.zone.blog.config.CustomUserDetails;
 import com.zone.blog.dto.request.PostRequest;
@@ -34,6 +36,7 @@ import com.zone.blog.model.Follow;
 import com.zone.blog.model.Like;
 import com.zone.blog.model.Media;
 import com.zone.blog.model.Post;
+import com.zone.blog.model.Report;
 import com.zone.blog.model.Status;
 import com.zone.blog.model.User;
 import com.zone.blog.repository.BookmarkRepository;
@@ -43,29 +46,34 @@ import com.zone.blog.repository.FollowRepository;
 import com.zone.blog.repository.LikeRepository;
 import com.zone.blog.repository.MediaRepository;
 import com.zone.blog.repository.PostRepository;
+import com.zone.blog.repository.ReportRepository;
 import com.zone.blog.repository.UserRepository;
 
 @Service
 public class PostService {
 
-    private final MediaRepository mediaRepository;
-
+    private final NotificationService notificationService;
     private final FileStorageService fileStorageService;
-
+    
     private final PostRepository postRepository;
+    private final ReportRepository reportRepository;
+    private final MediaRepository mediaRepository;
     private final LikeRepository likeRepository;
     private final BookmarkRepository bookmarkRepository;
     private final CommentRepository commentRepository;
     private final FollowRepository followRepository;
-    public final CategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final EntityToDto entityToDto;
 
-    public PostService(PostRepository postRepository, CategoryRepository categoryRepository,
+    public PostService(PostRepository postRepository, NotificationService notificationService, ReportRepository reportRepository,
+            CategoryRepository categoryRepository,
             LikeRepository likeRepository, BookmarkRepository bookmarkRepository,
             UserRepository userRepository, FileStorageService fileStorageService, MediaRepository mediaRepository,
             CommentRepository commentRepository, EntityToDto entityToDto, FollowRepository followRepository) {
         this.postRepository = postRepository;
+        this.notificationService = notificationService;
+        this.reportRepository = reportRepository;
         this.categoryRepository = categoryRepository;
         this.likeRepository = likeRepository;
         this.bookmarkRepository = bookmarkRepository;
@@ -79,9 +87,8 @@ public class PostService {
 
     @Transactional(rollbackFor = Exception.class)
     public FeedResponse createPost(PostRequest postData) {
-
-        if (postData.getMedia() != null && postData.getMedia().size() > 5) {
-            throw new BadRequestException("You can upload a maximum of 5 media files per post");
+        if (postData.getMedia() != null && postData.getMedia().size() > 10) {
+            throw new BadRequestException("You can upload a maximum of 10 media files per post");
         }
 
         Set<Category> categories = categoryRepository.findCategoriesByIdIn(postData.getCategories());
@@ -122,8 +129,10 @@ public class PostService {
             mediaRepository.flush();
         }
 
+        notificationService.notifyFollowersOfNewPost(postModel);
+
         return entityToDto.convertToFeedResponse(postModel, feedMedia, categories, author.getId(), 0,
-            0, false, false);
+                0, false, false);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -187,7 +196,7 @@ public class PostService {
         int commentsCount = commentRepository.countByPostId(postModel.getId());
 
         return entityToDto.convertToFeedResponse(postModel, feedMedia, categories,
-            postModel.getAuthor().getId(), likesCount, commentsCount, isLiked, isBookmarked);
+                postModel.getAuthor().getId(), likesCount, commentsCount, isLiked, isBookmarked);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -211,7 +220,7 @@ public class PostService {
         boolean isBookmarked = bookmarkRepository.existsByPostIdAndUserId(post.getId(), user.getId());
 
         return entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(), user.getId(), likesCount,
-            commentsCount, alreadyLiked, isBookmarked);
+                commentsCount, alreadyLiked, isBookmarked);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -242,7 +251,34 @@ public class PostService {
         boolean isLiked = likeRepository.existsByPostIdAndUserId(post.getId(), user.getId());
 
         return entityToDto.convertToFeedResponse(post, post.getMedia(), post.getCategories(), user.getId(), likesCount,
-            commentsCount, isLiked, !alreadyBookmarked);
+                commentsCount, isLiked, !alreadyBookmarked);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public String reportPost(UUID postId, String reason, CustomUserDetails userDetails) {
+
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+
+        Post post = findPostById(postId);
+        User user = userRepository.findUserById(userDetails.getUserId());
+
+        Report existingReport = reportRepository.findByPostAndReporter_Id(post, user.getId());
+        if (existingReport != null) {
+            throw new BadRequestException("You have already reported this post");
+        }
+
+        try {
+            Report report = new Report();
+            report.setPost(post);
+            report.setReporter(user);
+            report.setReason(reason);
+            reportRepository.save(report);
+            return "Post reported successfully";
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to report post");
+        }
     }
 
     @CacheEvict(value = "posts", key = "#postId")
@@ -257,7 +293,6 @@ public class PostService {
         if (!post.getAuthor().getId().equals(userDetails.getUserId())) {
             throw new ForbiddenException("You are not authorized to delete this post");
         }
-
         postRepository.delete(post);
 
         return "Post deleted successfully";
@@ -311,7 +346,8 @@ public class PostService {
 
         UUID currentUserId = userDetails.getUserId();
         Pageable pageable = PageRequest.of(0, size);
-        Page<Post> postsPage = (lastCreatedAt == null) ? postRepository.getExplorePosts(currentUserId, category, filter, pageable)
+        Page<Post> postsPage = (lastCreatedAt == null)
+                ? postRepository.getExplorePosts(currentUserId, category, filter, pageable)
                 : postRepository.getExplorePostsAfter(currentUserId, category, lastCreatedAt, filter, pageable);
 
         List<UUID> postIds = postsPage.stream().map(Post::getId).collect(Collectors.toList());
@@ -383,7 +419,8 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public FeedPageResponse getPostsByAuthorId(UUID authorId, CustomUserDetails userDetails, LocalDateTime lastCreatedAt,
+    public FeedPageResponse getPostsByAuthorId(UUID authorId, CustomUserDetails userDetails,
+            LocalDateTime lastCreatedAt,
             int size) {
         if (size <= 0)
             size = 10;
@@ -481,9 +518,10 @@ public class PostService {
     @Transactional(readOnly = true)
     public Post findPostById(UUID postId) {
         return postRepository.findById(postId)
-            .orElseThrow(() -> new NotFoundException("Post not found"));
+                .orElseThrow(() -> new NotFoundException("Post not found"));
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public String deletePostsByAuthorId(UUID authorId) {
         postRepository.deletePostsByAuthorId(authorId, Status.HIDDEN);
         return "OK";

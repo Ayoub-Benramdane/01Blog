@@ -88,10 +88,15 @@ public class UserService {
         User currentUser = userRepository
                 .findByUsernameOrEmail(user.getIdentifier().toLowerCase(), user.getIdentifier().toLowerCase())
                 .orElseThrow(() -> new NotFoundException("User not found"));
-
+        System.out.println("User " + currentUser + "\n is trying to log in with status: " + currentUser.getStatus());
         if (!passwordEncoder.matches(user.getPassword(),
                 currentUser.getPassword())) {
             throw new UnauthorizedException("Invalid password");
+        } else if (currentUser.getStatus() == Status.BANNED) {
+            System.out.println("User " + currentUser.getUsername() + " is banned");
+            throw new UnauthorizedException("Your account is blocked");
+        } else if (currentUser.getStatus() == Status.DELETED) {
+            throw new UnauthorizedException("Your account is deleted");
         }
 
         currentUser.setStatus(Status.ACTIVE);
