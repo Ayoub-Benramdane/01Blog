@@ -14,6 +14,7 @@ import { ServerErrorComponent } from './components/errors/server-error/server-er
 
 import { AuthGuard } from './guards/auth.guard';
 import { AdminGuard } from './guards/admin.guard';
+import { ProfileExistsGuard } from './guards/profile-exists.guard';
 import { FollowRequiredComponent } from './components/errors/required-follow/required-follow';
 
 export const routes: Routes = [
@@ -25,7 +26,7 @@ export const routes: Routes = [
   { path: 'admin', component: AdminComponent, canActivate: [AdminGuard], data: { hideNav: false } },
 
   { path: 'profile/settings', component: SettingsComponent, canActivate: [AuthGuard], data: { hideNav: false } },
-  { path: 'profile/:username', component: ProfileComponent, canActivate: [AuthGuard], data: { hideNav: false } },
+  { path: 'profile/:username', component: ProfileComponent, canActivate: [AuthGuard, ProfileExistsGuard], data: { hideNav: false } },
 
   { path: 'home/feed', component: HomeComponent, canActivate: [AuthGuard], data: { hideNav: false } },
   { path: 'home/explore', component: ExploreComponent, canActivate: [AuthGuard], data: { hideNav: false } },
