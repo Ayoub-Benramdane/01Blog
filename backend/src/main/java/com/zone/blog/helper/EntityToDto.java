@@ -79,6 +79,7 @@ public class EntityToDto {
                                 Boolean.TRUE.equals(post.getIsUpdated()),
                                 isLiked,
                                 isBookmarked,
+                                post.getStatus(),
                                 likesCount,
                                 commentsCount);
         }

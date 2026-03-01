@@ -8,5 +8,4 @@ public record AuthorDTO(
         String firstname,
         String lastname,
         String avatar) {
-
 }

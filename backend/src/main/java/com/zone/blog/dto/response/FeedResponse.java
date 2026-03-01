@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.zone.blog.model.Status;
+
 public record FeedResponse(
         UUID id,
         String title,
@@ -15,6 +17,7 @@ public record FeedResponse(
         boolean isUpdated,
         boolean isLiked,
         boolean isBookmarked,
+        Status status,
         int likesCount,
         int commentsCount) {
 }
