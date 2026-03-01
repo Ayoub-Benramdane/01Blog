@@ -16,7 +16,7 @@ import org.springframework.data.repository.query.Param;
 import com.zone.blog.model.Post;
 import com.zone.blog.model.Status;
 
-public interface PostRepository extends JpaRepository<Post, UUID> {
+public  interface PostRepository extends JpaRepository<Post, UUID> {
 
         @Query("""
                         SELECT p FROM Post p
@@ -26,6 +26,7 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
                                 FROM Follow f
                                 WHERE f.follower.id = :currentUser
                             ))
+                        AND p.author.status = 'ACTIVE'
                         ORDER BY p.createdAt DESC, p.id DESC
                         """)
         List<Post> getFirstFeedPosts(UUID currentUser, Pageable pageable);
@@ -38,6 +39,7 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
                                 FROM Follow f
                                 WHERE f.follower.id = :currentUser
                             ))
+                        AND p.author.status = 'ACTIVE'
                         AND p.createdAt < :lastCreatedAt
                         ORDER BY p.createdAt DESC, p.id DESC
                         """)
@@ -152,4 +154,12 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
         @Modifying
         @Query("UPDATE Post p SET p.status = :status WHERE p.author.id = :authorId")
         void deletePostsByAuthorId(@Param("authorId") UUID authorId, @Param("status") Status status);
+
+        long countByStatusNot(Status status);
+
+        long countByCreatedAtGreaterThanEqualAndStatusNot(LocalDateTime createdAt, Status status);
+
+        List<Post> findByOrderByCreatedAtDesc();
+
+        int countByAuthorIdAndStatusNot(UUID authorId, Status status);
 }

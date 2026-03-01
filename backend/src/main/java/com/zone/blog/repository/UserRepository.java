@@ -1,10 +1,14 @@
 package com.zone.blog.repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import com.zone.blog.model.Role;
+import com.zone.blog.model.Status;
 import com.zone.blog.model.User;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
@@ -19,4 +23,12 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> findByUsernameOrEmail(String Username, String Email);
 
     User findUserById(UUID id);
+
+    long countByRoleAndStatusNot(Role role, Status status);
+
+    long countByRoleAndCreatedAtGreaterThanEqualAndStatusNot(Role role, LocalDateTime createdAt, Status status);
+
+    long countByRoleAndStatus(Role role, Status status);
+
+    List<User> findByRoleOrderByCreatedAtDesc(Role role);
 }

@@ -26,7 +26,7 @@ public class Report {
     private Long id;
 
     @Column(unique = true, nullable = false, length = 150)
-    private String message;
+    private String reason;
 
     @ManyToOne
     @JoinColumn(name = "post_id", nullable = false)
@@ -35,10 +35,6 @@ public class Report {
     @ManyToOne
     @JoinColumn(name = "reporter_id", nullable = false)
     private User reporter;
-
-    @ManyToOne
-    @JoinColumn(name = "admin_id")
-    private User admin;
 
     private Status status;
 

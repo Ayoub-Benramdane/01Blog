@@ -69,6 +69,9 @@ public class Post {
     @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Set<Bookmark> bookmarks;
 
+    @OneToMany(mappedBy = "post", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Report> reports;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();

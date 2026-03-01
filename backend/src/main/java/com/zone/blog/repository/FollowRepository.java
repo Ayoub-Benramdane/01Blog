@@ -19,4 +19,8 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
     List<Follow> findFollowersByFollowed_Id(UUID followedId);
 
     List<Follow> findFollowingByFollower_Id(UUID followerId);
+
+    void deleteByFollowedId(UUID followedId);
+
+    void deleteByFollowerId(UUID followerId);
 }
