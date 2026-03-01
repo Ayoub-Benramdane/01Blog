@@ -39,11 +39,17 @@ public class HomeController {
 
     @GetMapping("/categories")
     public ResponseEntity<List<CategoryDTO>> getAllCategories() {
+        if (categoryRepository.count() == 0) {
+            seedDatabase.seedCategories();
+        }
         return ResponseEntity.ok(categoryService.getAllCategories());
     }
 
     @GetMapping("/top-categories")
     public ResponseEntity<List<CategoryDTO>> getTopCategories() {
+        if (categoryRepository.count() == 0) {
+            seedDatabase.seedCategories();
+        }
         return ResponseEntity.ok(categoryService.getTopCategories());
     }    
 

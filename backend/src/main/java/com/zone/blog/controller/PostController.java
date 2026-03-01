@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.zone.blog.config.CustomUserDetails;
 import com.zone.blog.dto.request.LikeRequest;
 import com.zone.blog.dto.request.PostRequest;
+import com.zone.blog.dto.request.ReportRequest;
 import com.zone.blog.dto.response.FeedPageResponse;
 import com.zone.blog.dto.response.FeedResponse;
 import com.zone.blog.service.PostService;
@@ -66,6 +67,11 @@ public class PostController {
     public ResponseEntity<String> deletePost(@PathVariable UUID id, @AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(postService.deletePost(id, userDetails));
     }
+
+    @PostMapping("report")
+    public ResponseEntity<String> reportPost(@Valid @RequestBody ReportRequest reportRequest, @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(postService.reportPost(reportRequest.getPostId(), reportRequest.getReason(), userDetails));
+    }    
 
     @GetMapping("/explore")
     public ResponseEntity<FeedPageResponse> explore(

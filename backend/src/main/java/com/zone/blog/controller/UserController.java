@@ -69,7 +69,7 @@ public class UserController {
         }
 
         User user = userService.getUserByUsername(username);
-        
+        System.out.println(user.getStatus());
         return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, user));
     }
 
@@ -243,7 +243,7 @@ public class UserController {
         return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, userService.getUserById(id)));
     }
 
-    @PostMapping("delete")
+    @PutMapping("delete")
     public ResponseEntity<String> deleteAccount(
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         if (userDetails == null) {
