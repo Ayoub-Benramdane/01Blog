@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   /* background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); */
-  background-image: url("../../../../public/ui/admin.png");
+  background-image: url('../../../../public/ui/admin.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -15,7 +15,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: 
+  background:
     radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 50%),
     radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.08) 0%, transparent 50%);
   pointer-events: none;
@@ -287,7 +287,7 @@
 }
 
 .search-box input {
-  width: 100%;
+  width: 95%;
   padding: 12px 16px 12px 46px;
   border: 2px solid rgba(102, 126, 234, 0.2);
   border-radius: 14px;
@@ -563,6 +563,50 @@ tbody tr:hover {
   font-weight: 500;
 }
 
+.post-status {
+  text-align: center;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.post-title-status h4 {
+  margin-top: 50px;
+
+}
+
+.post-status.published {
+  background: rgba(16, 185, 129, 0.15);
+  color: #059669;
+}
+
+.post-status.hidden {
+  background: rgba(251, 146, 60, 0.15);
+  color: #ea580c;
+}
+
+.post-status.deleted {
+  background: rgba(239, 68, 68, 0.15);
+  color: #dc2626;
+}
+
+.post-card-admin p {
+  font-size: 14px;
+  color: #6b7280;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+.post-stats-admin {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
 /* Reports List */
 .reports-list {
   display: flex;
@@ -742,6 +786,12 @@ tbody tr:hover {
 }
 
 /* Responsive Design */
+@media (max-width: 1224px) {
+  .search-box input {
+    width: 90%;
+  }
+}
+
 @media (max-width: 1024px) {
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
