@@ -7,6 +7,8 @@ import { TimeAgoPipe } from '../../pipe/time-ago.pipe';
 import { User } from '../../../models/user.model';
 import { AuthService } from '../../../services/auth.service';
 import { environment } from '../../../../environments/environments';
+import { NotificationService } from '../../../services/notification.service';
+import { Notification } from '../../../models/notification.model';
 
 @Component({
   selector: 'app-navbar',
@@ -21,7 +23,7 @@ export class Navbar implements OnInit {
   currentUser!: Signal<User | null>;
   searchQuery: string = '';
   searchResults: any[] = [];
-  notifications: any[] = [];
+  notifications: Notification[] = [];
   unreadCount: number = 0;
 
   showUserMenu: boolean = false;
@@ -31,6 +33,7 @@ export class Navbar implements OnInit {
     private router: Router,
     private userService: UserService,
     private authService: AuthService,
+    private notificationService: NotificationService,
     private cd: ChangeDetectorRef,
   ) {}
 
@@ -51,12 +54,11 @@ export class Navbar implements OnInit {
 
   loadNotifications() {
     // Load notifications from service
-    // this.notificationService.getNotifications(0, 10).subscribe(data => {
-    //   this.notifications = data.content;
-    // });
-
-    // Temporary mock data
-    this.notifications = [];
+    this.notificationService.getNotifications(0, 10).subscribe(data => {
+      this.notifications = data.content;
+      console.log("hhhhhhhhhhhhh", this.notifications);
+    });
+    
   }
 
   loadUnreadCount() {

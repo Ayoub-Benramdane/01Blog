@@ -74,8 +74,11 @@ export class PostService {
     });
   }
 
-  reportPost(postId: string, userId: string, reason: string) {
-    return this.http.post(`${environment.apiUrl}/posts/report`, { postId, userId, reason });
+  reportPost(postId: string, reason: string) {
+    return this.http.post(`${environment.apiUrl}/posts/report`, JSON.stringify({ postId, reason }), {
+      headers: { 'Content-Type': 'application/json' },
+      responseType: 'text' as 'json',
+    });
   }
 
   getLikedPosts(userId: string, lastCreatedAt?: string, size: number = 10) {

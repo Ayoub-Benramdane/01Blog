@@ -26,8 +26,8 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     return next.handle(req).pipe(
       catchError((error: HttpErrorResponse) => {
-        const errorInfo = this.handleError(error);
-        
+        const errorInfo = this.handleError(error, req.url);
+
         // Show snackbar if needed
         if (errorInfo.shouldShowSnackBar) {
           this.snackBar.open(errorInfo.message, '', {
@@ -50,7 +50,7 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
    * Centralized error handling logic
    * Returns an object with user-friendly messages and navigation instructions
    */
-  private handleError(error: HttpErrorResponse): ErrorMessage {
+  private handleError(error: HttpErrorResponse, requestUrl?: string): ErrorMessage {
     const status = error.status;
     const errorBody = error.error;
 
@@ -95,11 +95,14 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
 
     // 404 Not Found
     if (status === 404) {
+      // Avoid navigating to a global not-found page for auth-related endpoints
+      const isAuthRequest = !!requestUrl && requestUrl.includes('/auth');
+      const shouldNavigate = !isAuthRequest;
       return {
         message: errorBody?.message || 'The requested resource was not found.',
         statusCode: 404,
-        shouldNavigate: true,
-        navigateTo: '/not-found',
+        shouldNavigate,
+        navigateTo: shouldNavigate ? '/not-found' : undefined,
         shouldShowSnackBar: false,
       };
     }
