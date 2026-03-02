@@ -213,7 +213,11 @@
                     </svg>
                     <span>Delete post</span>
                   </a>
-                  <a class="menu-item" *ngIf="post.author.id !== currentUser()?.id">
+                  <a
+                    class="menu-item"
+                    *ngIf="post.author.id !== currentUser()?.id"
+                    (click)="openReportModal(post.id)"
+                  >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="16"
@@ -449,5 +453,38 @@
       (postSaved)="onPostSaved($event)"
       (modalClosed)="closeCreatePostModal()"
     ></app-create-post>
+  </div>
+  <!-- Report Modal -->
+  <div class="modal-overlay" *ngIf="reportingPostId">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Report Post</h3>
+
+      <select [(ngModel)]="selectedReason" class="report-select">
+        <option value="" disabled selected>Select a reason</option>
+        <option *ngFor="let reason of reportReasons" [value]="reason">
+          {{ reason }}
+        </option>
+        <option value="OTHER">Other</option>
+      </select>
+
+      <textarea
+        *ngIf="selectedReason === 'OTHER'"
+        [(ngModel)]="customReason"
+        placeholder="Write your reason..."
+        rows="4"
+      ></textarea>
+
+      <div class="modal-actions">
+        <button
+          class="submit-btn"
+          [disabled]="!canSubmit() || reportingLoading"
+          (click)="confirmReport()"
+        >
+          {{ reportingLoading ? 'Reporting...' : 'Submit' }}
+        </button>
+
+        <button class="cancel-btn" (click)="closeReportModal()">Cancel</button>
+      </div>
+    </div>
   </div>
 </div>

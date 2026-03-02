@@ -57,10 +57,8 @@ export class LoginComponent {
         this.cd.detectChanges();
       },
       error: (err) => {
-        if (err.status === 401) {
-          console.log('Unauthorized', err);
-          console.error('Login failed', err);
-          this.errorMessage = 'Invalid username/email or password.';
+        if (err.status === 401 || err.status === 404) {
+          this.errorMessage = err.error?.message || 'Invalid username/email or password.';
         } else if (err.status === 500 || err.status === 503) {
           this.router.navigate(['/server-error']);
         } else if (err.status === 429) {

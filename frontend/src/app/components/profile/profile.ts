@@ -95,12 +95,11 @@ export class ProfileComponent implements OnInit {
     this.profileLoading = true;
     this.userService.getUserByUsername(username).subscribe({
       next: (user) => {
-        console.log('User', user);
-
+        
         user.avatar = environment.apiUrl.slice(0, -3) + user.avatar;
         user.cover = environment.apiUrl.slice(0, -3) + user.cover;
         this.user.set(user);
-
+        
         this.isOwnProfile = localStorage.getItem('username') === user.username;
 
         if (!this.isOwnProfile) {

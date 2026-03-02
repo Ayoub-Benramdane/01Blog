@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
+import { NavigationService } from '../../../services/navigation.service';
 
 @Component({
   selector: 'app-not-found',
@@ -10,13 +11,16 @@ import { Router, RouterModule } from '@angular/router';
   styleUrls: ['./../error-pages.css'],
 })
 export class NotFoundComponent {
-  constructor(private router: Router) {}
+  constructor(
+    private router: Router,
+    private navigationService: NavigationService
+  ) {}
 
   goHome(): void {
     this.router.navigate(['/home/feed']);
   }
 
   goBack(): void {
-    window.history.back();
+    void this.navigationService.navigateToLastValidUrl('/home/feed');
   }
 }

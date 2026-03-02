@@ -49,6 +49,20 @@ export class HomeComponent implements OnInit {
   showCreatePostModal: boolean = false;
   commentText: string = '';
 
+  reportingPostId: string | null = null;
+  reportReason: string = '';
+  reportingLoading = false;
+  selectedReason: string = '';
+  customReason: string = '';
+
+  reportReasons: string[] = [
+    'Spam',
+    'Inappropriate content',
+    'Harassment',
+    'Hate speech',
+    'False information',
+  ];
+
   constructor(
     private postService: PostService,
     private commentService: CommentService,
@@ -142,10 +156,16 @@ export class HomeComponent implements OnInit {
             return post;
           });
         });
-        this.snackBar.open(this.posts().find(p => p.id === postId)?.isBookmarked ? 'Post bookmarked!' : 'Bookmark removed!', '', {
-          duration: 2000,
-          panelClass: ['success-snackbar'],
-        });
+        this.snackBar.open(
+          this.posts().find((p) => p.id === postId)?.isBookmarked
+            ? 'Post bookmarked!'
+            : 'Bookmark removed!',
+          '',
+          {
+            duration: 2000,
+            panelClass: ['success-snackbar'],
+          },
+        );
         this.cdr.detectChanges();
       },
     });
@@ -222,10 +242,14 @@ export class HomeComponent implements OnInit {
                 panelClass: ['error-snackbar'],
               });
             } else {
-              this.snackBar.open(err.error?.message || 'Failed to delete post. Please try again.', '', {
-                duration: 3000,
-                panelClass: ['error-snackbar'],
-              });
+              this.snackBar.open(
+                err.error?.message || 'Failed to delete post. Please try again.',
+                '',
+                {
+                  duration: 3000,
+                  panelClass: ['error-snackbar'],
+                },
+              );
             }
             this.cdr.detectChanges();
           },
@@ -411,5 +435,83 @@ export class HomeComponent implements OnInit {
 
   goToPost(postId: string) {
     this.router.navigate(['/post', postId]);
+  }
+
+  openReportModal(postId: string) {
+    this.reportingPostId = postId;
+    this.reportReason = '';
+  }
+
+  closeReportModal() {
+    this.reportingPostId = null;
+    this.reportReason = '';
+    this.reportingLoading = false;
+  }
+
+  confirmReport() {
+    if (!this.canSubmit()) return;
+    this.reportingLoading = true;
+
+    const reason = this.selectedReason === 'OTHER' ? this.customReason : this.selectedReason;
+
+    this.dialog
+      .open({
+        title: 'Report Post',
+        message: 'Are you sure you want to report this post? Our team will review it shortly.',
+        type: 'confirmation',
+        confirmText: 'Report',
+        cancelText: 'Cancel',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+
+        this.postService.reportPost(this.reportingPostId!, reason).subscribe({
+          next: () => {
+            this.snackBar.open(
+              'Post reported. Thank you for helping us keep the community safe!',
+              '',
+              {
+                duration: 3000,
+                panelClass: ['success-snackbar'],
+              },
+            );
+          },
+          error: (err) => {
+            console.log(err);
+
+            if (err.status === 401) {
+              this.router.navigate(['/unauthorized']);
+            } else if (err.status === 500 || err.status === 503) {
+              this.router.navigate(['/server-error']);
+            } else if (err.status === 404) {
+              this.router.navigate(['/not-found']);
+            } else if (err.status === 429) {
+              this.snackBar.open('Too many requests. Please try again later.', '', {
+                duration: 3000,
+                panelClass: ['error-snackbar'],
+              });
+            } else {
+              this.snackBar.open(
+                err.error?.message || 'Failed to report post. Please try again.',
+                '',
+                {
+                  duration: 3000,
+                  panelClass: ['error-snackbar'],
+                },
+              );
+            }
+          },
+        });
+      });
+  }
+
+  canSubmit(): boolean {
+    if (!this.selectedReason) return false;
+
+    if (this.selectedReason === 'OTHER') {
+      return !!this.customReason.trim();
+    }
+
+    return true;
   }
 }
