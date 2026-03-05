@@ -15,7 +15,7 @@ export class NotificationService {
     }
 
     getUnreadCount() {
-        return this.http.get<{ count: number }>(`${environment.apiUrl}/notifications/unread_count`);
+        return this.http.get<number>(`${environment.apiUrl}/notifications/unread_count`);
     }
 
     markAsRead(notificationId: number) {

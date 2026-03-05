@@ -17,8 +17,6 @@ export class NavigationService {
   constructor() {
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if (event instanceof NavigationEnd) {
-        console.log(this.lastValidUrl, this.validUrl);
-        
         if (event.urlAfterRedirects !== '/not-found') {
           this.validUrl = event.urlAfterRedirects;
         }

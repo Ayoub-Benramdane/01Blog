@@ -122,11 +122,9 @@ export class RegisterComponent {
     this.authService.register(formData).subscribe({
       next: (res) => {
         if (res.error) {
-          console.log('Registration failed', res);
           this.errorMessage = res.error;
           this.loading = false;
         } else {
-          console.log('User registered');
           this.navigateToLogin();
         }
         this.cdr.detectChanges();
@@ -151,8 +149,6 @@ export class RegisterComponent {
           this.loading = false;
           let errorMsg = 'An error occurred. Please try again.';
           if (typeof err.error === 'object') {
-            console.log("hhhhhhhhhh", err);
-            
             errorMsg = err.error.message || Object.values(err.error)[0] as string            
           } else {
             errorMsg = err.error || 'An error occurred. Please try again.';

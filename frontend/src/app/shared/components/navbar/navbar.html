@@ -124,7 +124,7 @@
           <div 
             class="notification-item" 
             *ngFor="let notification of notifications" 
-            [class.unread]="!notification.isRead" 
+            [class.unread]="notification.status === 'UNREAD'" 
             (click)="handleNotificationClick(notification)"
           >
             <img [src]="notification.actor?.avatar || 'ui/default-avatar.png'" alt="User avatar" class="notification-avatar" />
@@ -135,10 +135,11 @@
                 <span *ngIf="notification.type === 'NEW_LIKE'"> liked your post</span>
                 <span *ngIf="notification.type === 'NEW_COMMENT'"> commented on your post</span>
                 <span *ngIf="notification.type === 'NEW_FOLLOWER'"> started following you</span>
+                <span *ngIf="notification.type === 'POST_REPORTED'"> reported a post</span>
               </p>
               <span class="notification-time">{{ notification.createdAt | timeAgo }}</span>
             </div>
-            <span class="unread-dot" *ngIf="!notification.isRead"></span>
+            <span class="unread-dot" *ngIf="notification.status === 'UNREAD'"></span>
           </div>
         </div>
         

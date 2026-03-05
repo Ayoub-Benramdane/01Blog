@@ -47,7 +47,6 @@ export class LoginComponent {
     this.authService.login(this.loginForm.value).subscribe({
       next: (res) => {
         if (res.error) {
-          console.log('Login failed', res);
           this.errorMessage = res.error;
           this.loading = false;
         } else {

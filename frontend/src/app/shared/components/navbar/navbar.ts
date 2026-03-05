@@ -53,36 +53,38 @@ export class Navbar implements OnInit {
   }
 
   loadNotifications() {
-    // Load notifications from service
     this.notificationService.getNotifications(0, 10).subscribe(data => {
-      this.notifications = data.content;
-      console.log("hhhhhhhhhhhhh", this.notifications);
+      for (let notification of data) {
+        notification.actor.avatar = environment.apiUrl.slice(0, -3) + notification.actor.avatar;
+      }
+      this.notifications = data;
     });
     
   }
 
   loadUnreadCount() {
-    // Load unread count from service
-    // this.notificationService.getUnreadCount().subscribe(count => {
-    //   this.unreadCount = count;
-    // });
-
-    this.unreadCount = 0;
+    this.notificationService.getUnreadCount().subscribe(count => {
+      this.unreadCount = count;
+      this.cd.detectChanges();
+    });
   }
 
   onSearch() {
-    if (this.searchQuery.trim().length < 2) {
+    if (this.searchQuery.trim().length < 1) {
       this.searchResults = [];
       return;
     }
 
     // Search users
-    // this.userService.searchUsers(this.searchQuery).subscribe(users => {
-    //   this.searchResults = users;
-    // });
-
-    // Temporary mock
-    this.searchResults = [];
+    this.userService.searchUsers(this.searchQuery).subscribe(users => {
+      for (let user of users) {
+        if (user.avatar) {
+          user.avatar = environment.apiUrl.slice(0, -3) + user.avatar;
+        }
+      }
+      this.searchResults = users;
+      this.cd.detectChanges();
+    });
   }
 
   clearSearch() {
@@ -107,13 +109,19 @@ export class Navbar implements OnInit {
 
   handleNotificationClick(notification: any) {
     // Mark as read
-    // this.notificationService.markAsRead(notification.id).subscribe();
+    if (notification.status === 'UNREAD') {
+      this.notificationService.markAsRead(notification.id).subscribe();
+      notification.status = 'READ';
+      this.unreadCount = Math.max(0, this.unreadCount - 1);
+      this.cd.detectChanges();
+    }
 
     // Navigate based on notification type
     if (
       notification.type === 'NEW_POST' ||
       notification.type === 'NEW_LIKE' ||
-      notification.type === 'NEW_COMMENT'
+      notification.type === 'NEW_COMMENT' ||
+      notification.type === 'POST_REPORTED'
     ) {
       this.router.navigate(['/post', notification.referenceId]);
     } else if (notification.type === 'NEW_FOLLOWER') {
@@ -124,11 +132,11 @@ export class Navbar implements OnInit {
   }
 
   markAllAsRead() {
-    // Mark all notifications as read
-    // this.notificationService.markAllAsRead().subscribe(() => {
-    //   this.notifications.forEach(n => n.isRead = true);
-    //   this.unreadCount = 0;
-    // });
+    this.notificationService.markAllAsRead().subscribe(() => {
+      this.notifications.forEach(n => n.status = 'READ');
+      this.unreadCount = 0;
+      this.cd.detectChanges();
+    });
   }
 
   logout() {
