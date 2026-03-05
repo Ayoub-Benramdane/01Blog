@@ -18,18 +18,11 @@ import com.zone.blog.model.Comment;
 import com.zone.blog.model.Media;
 import com.zone.blog.model.Post;
 import com.zone.blog.model.User;
-import com.zone.blog.service.FollowService;
 
 @Component
 public class EntityToDto {
 
-        private final FollowService followService;
-
-        public EntityToDto(FollowService followService) {
-                this.followService = followService;
-        }
-
-        public UserDTO convertToUserDTO(CustomUserDetails userDetails, User user) {
+        public UserDTO convertToUserDTO(CustomUserDetails userDetails, User user, boolean isFollowing, int followersCount, int followingCount) {
 
                 UserDTO userDto = new UserDTO();
                 userDto.setId(user.getId());
@@ -44,9 +37,9 @@ public class EntityToDto {
                 userDto.setStatus(user.getStatus());
                 userDto.setCreatedAt(user.getCreatedAt());
                 userDto.setMe(user.getId().equals(userDetails.getUserId()));
-                userDto.setFollowing(followService.isFollowing(userDetails.getUserId(), user.getId()));
-                userDto.setFollowersCount(followService.countFollowers(user.getId()));
-                userDto.setFollowingCount(followService.countFollowing(user.getId()));
+                userDto.setFollowing(isFollowing);
+                userDto.setFollowersCount(followersCount);
+                userDto.setFollowingCount(followingCount);
                 return userDto;
         }
 
@@ -66,7 +59,9 @@ public class EntityToDto {
                                 post.getAuthor().getUsername(),
                                 post.getAuthor().getFirstname(),
                                 post.getAuthor().getLastname(),
-                                post.getAuthor().getAvatar());
+                                post.getAuthor().getAvatar(),
+                                post.getAuthor().getRole(),
+                                post.getAuthor().getStatus());
 
                 return new FeedResponse(
                                 post.getId(),

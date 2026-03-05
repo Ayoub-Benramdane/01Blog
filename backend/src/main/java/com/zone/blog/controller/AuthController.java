@@ -49,11 +49,12 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest userRequest) {
         userService.loginUser(userRequest);
-        UserDetails userDetails = customUserDetailsService.loadUserByUsername(userRequest.getIdentifier());
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(userRequest.getIdentifier().toLowerCase());
 
         User user = userService.getUserById(((CustomUserDetails) userDetails).getUserId());
         String token = jwtService.generateToken(userDetails);
         CustomUserDetails customUserDetails = (CustomUserDetails) userDetails;
-        return ResponseEntity.ok(new LoginResponse("login successful", entityToDto.convertToUserDTO(customUserDetails, user), token, null));
+
+        return ResponseEntity.ok(new LoginResponse("login successful", entityToDto.convertToUserDTO(customUserDetails, user, false, 0, 0), token, null));
     }
 }

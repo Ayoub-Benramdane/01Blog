@@ -43,6 +43,10 @@ public class CustomUserDetails implements UserDetails {
         return password;
     }
 
+    public String getRole() {
+        return role;
+    }
+
     @Override public boolean isEnabled() { return true; }
     @Override public boolean isAccountNonExpired() { return true; }
     @Override public boolean isAccountNonLocked() { return true; }

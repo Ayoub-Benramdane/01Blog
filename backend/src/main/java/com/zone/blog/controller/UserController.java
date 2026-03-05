@@ -69,8 +69,11 @@ public class UserController {
         }
 
         User user = userService.getUserByUsername(username);
-        System.out.println(user.getStatus());
-        return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, user));
+        boolean isFollowing = followService.isFollowing(userDetails.getUserId(), user.getId());
+        int followersCount = followService.countFollowers(user.getId());
+        int followingCount = followService.countFollowing(user.getId());
+        return ResponseEntity
+                .ok(entityToDto.convertToUserDTO(userDetails, user, isFollowing, followersCount, followingCount));
     }
 
     @GetMapping("/{username}/followers")
@@ -83,8 +86,9 @@ public class UserController {
 
         User user = userService.getUserByUsername(username);
         List<User> followers = followService.getFollowers(user.getId());
-
-        return ResponseEntity.ok(followers.stream().map(u -> entityToDto.convertToUserDTO(userDetails, u)).toList());
+        return ResponseEntity.ok(followers.stream()
+                .map(u -> entityToDto.convertToUserDTO(userDetails, u, false, 0, 0))
+                .toList());
     }
 
     @GetMapping("/{username}/following")
@@ -98,8 +102,22 @@ public class UserController {
         User user = userService.getUserByUsername(username);
 
         List<User> following = followService.getFollowing(user.getId());
+        return ResponseEntity.ok(following.stream()
+                .map(u -> entityToDto.convertToUserDTO(userDetails, u, false, 0, 0))
+                .toList());
+    }
 
-        return ResponseEntity.ok(following.stream().map(u -> entityToDto.convertToUserDTO(userDetails, u)).toList());
+    @GetMapping("users/search")
+    public ResponseEntity<List<UserDTO>> searchUsers(
+            @RequestParam String q,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+        List<User> users = userService.searchUsers(q);
+        return ResponseEntity.ok(users.stream()
+                .map(u -> entityToDto.convertToUserDTO(userDetails, u, false, 0, 0))
+                .toList()); 
     }
 
     @PutMapping("update-info")
@@ -115,9 +133,11 @@ public class UserController {
 
         userService.updateUserInfo(existingUser, updatedUser);
         UserDetails newUserDetails = customUserDetailsService.loadUserByUsername(updatedUser.getUsername());
-
-        return ResponseEntity.ok(new UpdateUserInfoResponse(entityToDto.convertToUserDTO(userDetails, existingUser),
-            jwtService.generateToken(newUserDetails), null));
+        int followersCount = followService.countFollowers(updatedUser.getId());
+        int followingCount = followService.countFollowing(updatedUser.getId());
+        return ResponseEntity.ok(new UpdateUserInfoResponse(
+                entityToDto.convertToUserDTO(userDetails, existingUser, false, followersCount, followingCount),
+                jwtService.generateToken(newUserDetails), null));
     }
 
     @PutMapping("update-email")
@@ -129,10 +149,15 @@ public class UserController {
         }
 
         User existingUser = userService.getUserById(userDetails.getUserId());
-        
+
         userService.updateUserEmail(existingUser, newEmail.getNewEmail());
+
+        int followersCount = followService.countFollowers(existingUser.getId());
+        int followingCount = followService.countFollowing(existingUser.getId());
         return ResponseEntity
-            .ok(new UpdateUserInfoResponse(entityToDto.convertToUserDTO(userDetails, existingUser), null, null));
+                .ok(new UpdateUserInfoResponse(
+                        entityToDto.convertToUserDTO(userDetails, existingUser, false, followersCount, followingCount),
+                        null, null));
     }
 
     @PutMapping("update-password")
@@ -143,7 +168,7 @@ public class UserController {
             throw new UnauthorizedException("Unauthorized");
         }
         User existingUser = userService.getUserById(userDetails.getUserId());
-        
+
         userService.updateUserPassword(existingUser, newPassword.getNewPassword());
         return ResponseEntity.ok("Password updated successfully");
     }
@@ -221,8 +246,11 @@ public class UserController {
         }
 
         followService.followUser(userService.getUserById(userDetails.getUserId()), userToFollow);
-
-        return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, userService.getUserById(id)));
+        boolean isFollowing = followService.isFollowing(userDetails.getUserId(), id);
+        int followersCount = followService.countFollowers(id);
+        int followingCount = followService.countFollowing(id);
+        return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, userService.getUserById(id), isFollowing,
+                followersCount, followingCount));
     }
 
     @PostMapping("unfollow/{id}")
@@ -239,8 +267,11 @@ public class UserController {
         }
 
         followService.unfollowUser(userService.getUserById(userDetails.getUserId()), userToUnfollow);
-
-        return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, userService.getUserById(id)));
+        boolean isFollowing = followService.isFollowing(userDetails.getUserId(), id);
+        int followersCount = followService.countFollowers(id);
+        int followingCount = followService.countFollowing(id);
+        return ResponseEntity.ok(entityToDto.convertToUserDTO(userDetails, userService.getUserById(id), isFollowing,
+                followersCount, followingCount));
     }
 
     @PutMapping("delete")

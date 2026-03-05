@@ -26,7 +26,6 @@ import com.zone.blog.service.PostService;
 
 import jakarta.validation.Valid;
 
-
 @RestController
 @RequestMapping("/api/posts/")
 public class PostController {
@@ -55,31 +54,36 @@ public class PostController {
 
     @PostMapping("/like")
     public ResponseEntity<FeedResponse> likePost(@Valid @RequestBody LikeRequest likeRequest) {
-        return ResponseEntity.ok(postService.likePost(UUID.fromString(likeRequest.getPostId()), UUID.fromString(likeRequest.getUserId())));
+        return ResponseEntity.ok(postService.likePost(UUID.fromString(likeRequest.getPostId()),
+                UUID.fromString(likeRequest.getUserId())));
     }
-    
+
     @PostMapping("/bookmark")
-    public ResponseEntity<FeedResponse> bookmarkPost(@Valid @RequestBody UUID postId, @AuthenticationPrincipal CustomUserDetails userDetails) {
+    public ResponseEntity<FeedResponse> bookmarkPost(@Valid @RequestBody UUID postId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(postService.bookmarkPost(postId, userDetails));
     }
 
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<String> deletePost(@PathVariable UUID id, @AuthenticationPrincipal CustomUserDetails userDetails) {
+    public ResponseEntity<String> deletePost(@PathVariable UUID id,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
         return ResponseEntity.ok(postService.deletePost(id, userDetails));
     }
 
     @PostMapping("report")
-    public ResponseEntity<String> reportPost(@Valid @RequestBody ReportRequest reportRequest, @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return ResponseEntity.ok(postService.reportPost(reportRequest.getPostId(), reportRequest.getReason(), userDetails));
-    }    
+    public ResponseEntity<String> reportPost(@Valid @RequestBody ReportRequest reportRequest,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity
+                .ok(postService.reportPost(reportRequest.getPostId(), reportRequest.getReason(), userDetails));
+    }
 
     @GetMapping("/explore")
     public ResponseEntity<FeedPageResponse> explore(
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String filter,
             @RequestParam(required = false) Long category,
-            @RequestParam(required = false) LocalDateTime lastCreatedAt,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return ResponseEntity.ok(postService.getExplorePosts(filter, category, userDetails, lastCreatedAt, size));
+        return ResponseEntity.ok(postService.getExplorePosts(filter, category, userDetails, page, size));
     }
 }

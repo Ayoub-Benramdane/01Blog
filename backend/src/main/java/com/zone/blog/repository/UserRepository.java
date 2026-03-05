@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.zone.blog.model.Role;
 import com.zone.blog.model.Status;
@@ -24,11 +26,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     User findUserById(UUID id);
 
-    long countByRoleAndStatusNot(Role role, Status status);
+    User findUserByRole(Role role);
+
+    long countByRole(Role role);
 
     long countByRoleAndCreatedAtGreaterThanEqualAndStatusNot(Role role, LocalDateTime createdAt, Status status);
 
     long countByRoleAndStatus(Role role, Status status);
 
     List<User> findByRoleOrderByCreatedAtDesc(Role role);
+
+    List<User> findByUsernameContainingIgnoreCase(String username);
 }

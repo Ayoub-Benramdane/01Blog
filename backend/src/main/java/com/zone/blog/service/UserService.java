@@ -1,6 +1,7 @@
 package com.zone.blog.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.cache.annotation.CacheEvict;
@@ -84,7 +85,7 @@ public class UserService {
                 && !userRepository.existsByEmail(user.getIdentifier().toLowerCase())) {
             throw new NotFoundException("Email or Username does not exist");
         }
-
+        System.out.println("================================User with identifier " + user.getIdentifier().toLowerCase() + " is trying to log in");
         User currentUser = userRepository
                 .findByUsernameOrEmail(user.getIdentifier().toLowerCase(), user.getIdentifier().toLowerCase())
                 .orElseThrow(() -> new NotFoundException("User not found"));
@@ -123,9 +124,24 @@ public class UserService {
         }
     }
 
+    @Cacheable(value = "users", key = "#q")
+    @Transactional(readOnly = true)
+    public List<User> searchUsers(String q) {
+        try {
+            return userRepository.findByUsernameContainingIgnoreCase(q);
+        } catch (Exception e) {
+            throw new NotFoundException("Users not found");
+        }
+    }
+
     @CacheEvict(value = "users", allEntries = true)
     @Transactional(rollbackFor = Exception.class)
     public User updateUserInfo(User existingUser, UpdateUserInfoRequest updatedUser) {
+
+        if (userRepository.existsByUsername(updatedUser.getUsername().toLowerCase())
+                && !existingUser.getUsername().equalsIgnoreCase(updatedUser.getUsername())) {
+            throw new BadRequestException("Username already taken");
+        }
 
         String pathAvatar = "avatars/";
         String pathCover = "covers/";

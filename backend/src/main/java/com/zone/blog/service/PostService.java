@@ -35,9 +35,12 @@ import com.zone.blog.model.Category;
 import com.zone.blog.model.Follow;
 import com.zone.blog.model.Like;
 import com.zone.blog.model.Media;
+import com.zone.blog.model.Notification;
 import com.zone.blog.model.Post;
 import com.zone.blog.model.Report;
+import com.zone.blog.model.Role;
 import com.zone.blog.model.Status;
+import com.zone.blog.model.Type;
 import com.zone.blog.model.User;
 import com.zone.blog.repository.BookmarkRepository;
 import com.zone.blog.repository.CategoryRepository;
@@ -45,6 +48,7 @@ import com.zone.blog.repository.CommentRepository;
 import com.zone.blog.repository.FollowRepository;
 import com.zone.blog.repository.LikeRepository;
 import com.zone.blog.repository.MediaRepository;
+import com.zone.blog.repository.NotificationRepository;
 import com.zone.blog.repository.PostRepository;
 import com.zone.blog.repository.ReportRepository;
 import com.zone.blog.repository.UserRepository;
@@ -54,7 +58,7 @@ public class PostService {
 
     private final NotificationService notificationService;
     private final FileStorageService fileStorageService;
-    
+
     private final PostRepository postRepository;
     private final ReportRepository reportRepository;
     private final MediaRepository mediaRepository;
@@ -62,11 +66,14 @@ public class PostService {
     private final BookmarkRepository bookmarkRepository;
     private final CommentRepository commentRepository;
     private final FollowRepository followRepository;
+    private final NotificationRepository notificationRepository;
     private final CategoryRepository categoryRepository;
     private final UserRepository userRepository;
     private final EntityToDto entityToDto;
 
-    public PostService(PostRepository postRepository, NotificationService notificationService, ReportRepository reportRepository,
+    public PostService(PostRepository postRepository, NotificationService notificationService,
+            ReportRepository reportRepository,
+            NotificationRepository notificationRepository,
             CategoryRepository categoryRepository,
             LikeRepository likeRepository, BookmarkRepository bookmarkRepository,
             UserRepository userRepository, FileStorageService fileStorageService, MediaRepository mediaRepository,
@@ -78,6 +85,7 @@ public class PostService {
         this.likeRepository = likeRepository;
         this.bookmarkRepository = bookmarkRepository;
         this.userRepository = userRepository;
+        this.notificationRepository = notificationRepository;
         this.followRepository = followRepository;
         this.commentRepository = commentRepository;
         this.fileStorageService = fileStorageService;
@@ -208,11 +216,20 @@ public class PostService {
         boolean alreadyLiked = likeRepository.existsByPostIdAndUserId(post.getId(), user.getId());
         if (alreadyLiked) {
             likeRepository.deleteByPostIdAndUserId(post.getId(), user.getId());
+
+            Notification notification = notificationRepository.findAll().stream()
+                    .filter(n -> n.getPost() != null && n.getPost().getId().equals(postId) && n.getActor().getId().equals(user.getId())
+                            && n.getType() == Type.NEW_LIKE)
+                    .findFirst()
+                    .orElse(null);
+            notificationRepository.delete(notification);
         } else {
             Like like = new Like();
             like.setPost(post);
             like.setUser(user);
             likeRepository.save(like);
+
+            notificationService.notifyPostAuthor(post, user, Type.NEW_LIKE);
         }
 
         int likesCount = likeRepository.countByPostId(post.getId());
@@ -238,12 +255,21 @@ public class PostService {
         if (alreadyBookmarked) {
             Bookmark existingBookmark = bookmarkRepository.findByPostAndUser(post, user);
             bookmarkRepository.delete(existingBookmark);
+
+            Notification notification = notificationRepository.findAll().stream()
+                    .filter(n -> n.getPost() != null && n.getPost().getId().equals(postId) && n.getActor().getId().equals(user.getId())
+                            && n.getType() == Type.NEW_BOOKMARK)
+                    .findFirst()
+                    .orElse(null);
+            notificationRepository.delete(notification);
         } else {
             Bookmark bookmark = new Bookmark();
             bookmark.setPost(post);
             bookmark.setUser(user);
 
             bookmarkRepository.save(bookmark);
+
+            notificationService.notifyPostAuthor(post, user, Type.NEW_BOOKMARK);
         }
 
         int likesCount = likeRepository.countByPostId(post.getId());
@@ -275,6 +301,10 @@ public class PostService {
             report.setReporter(user);
             report.setReason(reason);
             reportRepository.save(report);
+
+            User admin = userRepository.findUserByRole(Role.ADMIN);
+
+            notificationService.notifyAdmin(admin, post, user, Type.POST_REPORTED);
             return "Post reported successfully";
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to report post");
@@ -302,6 +332,10 @@ public class PostService {
     public FeedPageResponse getFeedPosts(CustomUserDetails userDetails, LocalDateTime lastCreatedAt, int size) {
         if (size <= 0)
             size = 10;
+
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
 
         UUID currentUserId = userDetails.getUserId();
         Pageable pageable = PageRequest.of(0, size);
@@ -336,7 +370,7 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public FeedPageResponse getExplorePosts(String filter, Long category, CustomUserDetails userDetails,
-            LocalDateTime lastCreatedAt, int size) {
+            int page, int size) {
         if (size <= 0)
             size = 10;
 
@@ -345,10 +379,8 @@ public class PostService {
         }
 
         UUID currentUserId = userDetails.getUserId();
-        Pageable pageable = PageRequest.of(0, size);
-        Page<Post> postsPage = (lastCreatedAt == null)
-                ? postRepository.getExplorePosts(currentUserId, category, filter, pageable)
-                : postRepository.getExplorePostsAfter(currentUserId, category, lastCreatedAt, filter, pageable);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Post> postsPage = postRepository.getExplorePosts(currentUserId, category, filter, pageable);
 
         List<UUID> postIds = postsPage.stream().map(Post::getId).collect(Collectors.toList());
 
@@ -395,8 +427,7 @@ public class PostService {
                 .filter(f -> f.getFollower().getId().equals(currentUserId))
                 .findFirst()
                 .orElse(null);
-
-        if (!isAuthor && follow == null) {
+        if (!isAuthor && follow == null && userDetails.getRole().equals("ROLE_USER")) {
             throw new FollowRequiredException(
                     post.getAuthor().getId(),
                     post.getAuthor().getUsername());
