@@ -66,6 +66,12 @@ public class AdminController {
         adminService.unbanUser(userId);
         return ResponseEntity.ok("User unbanned successfully");
     }
+    
+    @PutMapping("/users/{userId}/delete")
+    public ResponseEntity<String> deleteUser(@PathVariable UUID userId) {
+        adminService.deleteUser(userId);
+        return ResponseEntity.ok("User deleted successfully");
+    }
 
     @DeleteMapping("/posts/{postId}")
     public ResponseEntity<String> deletePost(@PathVariable UUID postId) {

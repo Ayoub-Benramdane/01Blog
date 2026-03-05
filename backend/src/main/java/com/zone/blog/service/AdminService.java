@@ -59,7 +59,7 @@ public class AdminService {
         LocalDateTime monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay();
         LocalDateTime dayStart = LocalDate.now().atStartOfDay();
 
-        long totalUsers = userRepository.countByRoleAndStatusNot(Role.USER, Status.DELETED);
+        long totalUsers = userRepository.countByRole(Role.USER);
         long newUsers = userRepository.countByRoleAndCreatedAtGreaterThanEqualAndStatusNot(Role.USER, monthStart,
                 Status.DELETED);
         long totalPosts = postRepository.countByStatusNot(Status.HIDDEN);
@@ -70,8 +70,12 @@ public class AdminService {
         double bannedUsersPercent = totalUsers == 0 ? 0
                 : Math.round((bannedUsers * 10000.0) / totalUsers) / 100.0;
 
+        long deletedUsers = userRepository.countByRoleAndStatus(Role.USER, Status.DELETED);
+        double deletedUsersPercent = totalUsers == 0 ? 0
+                : Math.round((deletedUsers * 10000.0) / totalUsers) / 100.0;
+
         return new AdminDashboardStatsResponse(totalUsers, newUsers, totalPosts, newPosts, pendingReports, bannedUsers,
-                bannedUsersPercent);
+                bannedUsersPercent, deletedUsers, deletedUsersPercent);
     }
 
     @Transactional(readOnly = true)
@@ -83,7 +87,7 @@ public class AdminService {
                 .stream()
                 .filter(user -> requestedStatus == null || user.getStatus() == requestedStatus)
                 .filter(user -> query == null || matchesUserQuery(user, query))
-                .map(user -> entityToDto.convertToUserDTO(userDetails, user))
+                .map(user -> entityToDto.convertToUserDTO(userDetails, user, false, 0, 0))
                 .toList();
     }
 
@@ -105,7 +109,9 @@ public class AdminService {
                                 post.getAuthor().getUsername(),
                                 post.getAuthor().getFirstname(),
                                 post.getAuthor().getLastname(),
-                                post.getAuthor().getAvatar()),
+                                post.getAuthor().getAvatar(),
+                                post.getAuthor().getRole(),
+                                post.getAuthor().getStatus()),
                         post.getCreatedAt(),
                         false,
                         false,
@@ -132,13 +138,17 @@ public class AdminService {
                                 report.getReporter().getUsername(),
                                 report.getReporter().getFirstname(),
                                 report.getReporter().getLastname(),
-                                report.getReporter().getAvatar()),
+                                report.getReporter().getAvatar(),
+                                report.getReporter().getRole(),
+                                report.getReporter().getStatus()),
                         new AuthorDTO(
                                 report.getPost().getAuthor().getId(),
                                 report.getPost().getAuthor().getUsername(),
                                 report.getPost().getAuthor().getFirstname(),
                                 report.getPost().getAuthor().getLastname(),
-                                report.getPost().getAuthor().getAvatar()),
+                                report.getPost().getAuthor().getAvatar(),
+                                report.getPost().getAuthor().getRole(),
+                                report.getPost().getAuthor().getStatus()),
                         report.getReason(),
                         report.getStatus(),
                         report.getCreatedAt(),
@@ -167,6 +177,19 @@ public class AdminService {
         }
         user.setStatus(Status.ACTIVE);
         userRepository.save(user);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteUser(UUID userId) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("User not found"));
+        if (user.getRole() == Role.ADMIN) {
+            throw new BadRequestException("Admin users cannot be deleted");
+        }
+        user.setStatus(Status.DELETED);
+        userRepository.save(user);
+        followRepository.deleteByFollowedId(userId);
+        followRepository.deleteByFollowerId(userId);
+        postRepository.deletePostsByAuthorId(userId, Status.HIDDEN);
     }
 
     @Transactional(rollbackFor = Exception.class)
