@@ -76,7 +76,7 @@ export class PostComponent implements OnInit {
     this.loading = true;
 
     // Load post from service
-    this.postService.getPostById(postId, this.currentUser()?.id || '').subscribe({
+    this.postService.getPostById(postId).subscribe({
       next: (post) => {
         this.post.set(post);
 
@@ -97,8 +97,6 @@ export class PostComponent implements OnInit {
         if (err.status === 404) {
           this.router.navigate(['/not-found']);
         } else if (err.status === 403) {
-          console.log(err);
-          
           this.router.navigate(['/required-follow'], {
             queryParams: {
               author: err.error?.author || '',
@@ -206,6 +204,14 @@ export class PostComponent implements OnInit {
 
   toggleLike() {
     if (!this.post()) return;
+
+    if (this.post().author.status === 'BANNED') {
+      this.snackBar.open('You cannot ' + (this.post().isLiked ? 'unlike' : 'like') + ' this post because the author is banned.', '', {
+        duration: 3000,
+        panelClass: ['error-snackbar'],
+      });
+      return;
+    }
 
     this.postService.likePost(this.post().id, this.currentUser()?.id || '').subscribe({
       next: () => {
@@ -401,6 +407,14 @@ export class PostComponent implements OnInit {
 
   // Comment Actions
   focusCommentInput() {
+    if (this.post()?.author.status === 'BANNED') {
+      this.snackBar.open('You cannot comment on this post because the author is banned.', '', {
+        duration: 3000,
+        panelClass: ['error-snackbar'],
+      });
+      return;
+    }
+
     setTimeout(() => {
       this.commentInput?.nativeElement.focus();
     }, 100);
@@ -423,6 +437,13 @@ export class PostComponent implements OnInit {
 
   addComment() {
     if (!this.post || !this.commentText.trim()) return;
+    if (this.post()?.author.status === 'BANNED') {
+      this.snackBar.open('You cannot comment on this post because the author is banned.', '', {
+        duration: 3000,
+        panelClass: ['error-snackbar'],
+      });
+      return;
+    }
     this.commentService
       .addComment(this.currentUser()?.id || '', this.post()?.id || '', this.commentText)
       .subscribe({

@@ -378,7 +378,6 @@ export class HomeComponent implements OnInit {
         .getAllPosts(this.currentUser()?.username ?? '', lastCreatedAt || undefined, this.pageSize)
         .subscribe({
           next: (data) => {
-            // data is FeedResponse
             const posts = (data as any).content || data;
 
             for (let post of posts) {
@@ -467,6 +466,7 @@ export class HomeComponent implements OnInit {
 
         this.postService.reportPost(this.reportingPostId!, reason).subscribe({
           next: () => {
+            this.closeReportModal();
             this.snackBar.open(
               'Post reported. Thank you for helping us keep the community safe!',
               '',
@@ -477,8 +477,6 @@ export class HomeComponent implements OnInit {
             );
           },
           error: (err) => {
-            console.log(err);
-
             if (err.status === 401) {
               this.router.navigate(['/unauthorized']);
             } else if (err.status === 500 || err.status === 503) {

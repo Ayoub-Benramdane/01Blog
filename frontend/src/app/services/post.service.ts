@@ -27,17 +27,24 @@ export class PostService {
   }
 
   getExplorePosts(params: {
-    lastCreatedAt?: string;
+    page: number;
     size: number;
     filter?: string;
     category?: number | null;
   }) {
-    const httpParams: any = {};
-    if (params.lastCreatedAt) httpParams.lastCreatedAt = params.lastCreatedAt;
-    httpParams.size = params.size.toString();
-    if (params.filter) httpParams.filter = params.filter;
-    if (params.category !== undefined && params.category !== null)
+    const httpParams: any = {
+      page: params.page.toString(),
+      size: params.size.toString(),
+    };
+
+    if (params.filter) {
+      httpParams.filter = params.filter;
+    }
+
+    if (params.category !== undefined && params.category !== null) {
       httpParams.category = params.category.toString();
+    }
+
     return this.http.get<FeedResponse>(`${environment.apiUrl}/posts/explore`, {
       params: httpParams,
     });
@@ -51,10 +58,8 @@ export class PostService {
     return this.http.get<FeedResponse>(`${environment.apiUrl}/profile/posts`, { params });
   }
 
-  getPostById(postId: string, userId: string) {
-    return this.http.get<Post>(`${environment.apiUrl}/posts/post/${postId}`, {
-      params: { userId },
-    });
+  getPostById(postId: string) {
+    return this.http.get<Post>(`${environment.apiUrl}/posts/post/${postId}`);
   }
 
   likePost(postId: string, userId: string) {
@@ -75,10 +80,14 @@ export class PostService {
   }
 
   reportPost(postId: string, reason: string) {
-    return this.http.post(`${environment.apiUrl}/posts/report`, JSON.stringify({ postId, reason }), {
-      headers: { 'Content-Type': 'application/json' },
-      responseType: 'text' as 'json',
-    });
+    return this.http.post(
+      `${environment.apiUrl}/posts/report`,
+      JSON.stringify({ postId, reason }),
+      {
+        headers: { 'Content-Type': 'application/json' },
+        responseType: 'text' as 'json',
+      },
+    );
   }
 
   getLikedPosts(userId: string, lastCreatedAt?: string, size: number = 10) {

@@ -65,7 +65,6 @@ export class UserService {
           if (updatedUser) {
             if (updatedUser.user) {
               localStorage.setItem('user', JSON.stringify(updatedUser.user));
-              // Update the currentUser signal to reflect changes in navbar and other components
               this.setCurrentUser(updatedUser.user);
             }
           }
@@ -118,5 +117,9 @@ export class UserService {
 
   getFollowing(username: string) {
     return this.http.get<User[]>(`${environment.apiUrl}/profile/${username}/following`);
+  }
+
+  searchUsers(query: string) {
+    return this.http.get<User[]>(`${environment.apiUrl}/profile/users/search?q=${encodeURIComponent(query)}`);
   }
 }

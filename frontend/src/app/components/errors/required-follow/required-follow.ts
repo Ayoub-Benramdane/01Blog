@@ -11,26 +11,23 @@ import { UserService } from '../../../services/user.service';
   styleUrls: ['./../error-pages.css'],
 })
 export class FollowRequiredComponent implements OnInit {
-  authorUsername: string = '';
-  postId: string = '';
-  authorId: string = '';
+  authorUsername!: string;
+  postId!: string;
+  authorId!: string;
   isFollowing: boolean = false;
   isLoading: boolean = false;
 
   constructor(
     private router: Router,
     private route: ActivatedRoute,
-    private userService: UserService
+    private userService: UserService,
   ) {}
 
   ngOnInit(): void {
-    console.log("parms: ", this.route.snapshot.queryParams);
-    
-    // Get query params
     this.route.queryParams.subscribe((params) => {
-      this.authorUsername = params['name'] || '';
-      this.postId = params['postId'] || '';
-      this.authorId = params['author'] || '';
+      this.authorUsername = params['name'] ?? '';
+      this.postId = params['postId'] ?? '';
+      this.authorId = params['author'] ?? '';
     });
   }
 
@@ -44,9 +41,10 @@ export class FollowRequiredComponent implements OnInit {
 
     this.userService.followUser(this.authorId).subscribe({
       next: () => {
+        console.log('d5l', this.postId, this.authorUsername);
         this.isFollowing = true;
         this.isLoading = false;
-        
+
         // Redirect back to the post after a brief delay
         setTimeout(() => {
           if (this.postId) {

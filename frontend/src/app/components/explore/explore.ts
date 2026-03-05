@@ -44,6 +44,7 @@ export class ExploreComponent implements OnInit {
   // State
   loading: boolean = true;
   activePostMenu: string | null = null;
+  scrollPosition: number = 0;
 
   constructor(
     private router: Router,
@@ -64,8 +65,6 @@ export class ExploreComponent implements OnInit {
   loadCategories() {
     this.categoryService.getTopCategories().subscribe({
       next: (categories) => {
-        console.log(categories);
-        
         this.categories.set(categories);
         this.cdr.detectChanges();
       },
@@ -76,13 +75,11 @@ export class ExploreComponent implements OnInit {
   loadPosts(append: boolean = false) {
     if (this.loading || !this.hasMore) return;
     this.loading = true;
-
-    const lastPost = this.posts().length > 0 ? this.posts()[this.posts().length - 1] : null;
-    const lastCreatedAt = lastPost ? lastPost.createdAt : null;
-
+    
+    setTimeout(() => {
     this.postService
       .getExplorePosts({
-        lastCreatedAt: lastCreatedAt || undefined,
+        page: this.currentPage,
         size: this.pageSize,
         filter: this.activeFilter,
         category: this.selectedCategory,
@@ -102,9 +99,10 @@ export class ExploreComponent implements OnInit {
             this.posts.set(data.content);
           }
           this.hasMore = !data.last;
-          this.currentPage += 1;
+          this.currentPage++;
           this.loading = false;
           this.cdr.detectChanges();
+          window.scrollTo(0, this.scrollPosition);
         },
         error: (err) => {
           console.error('Error loading posts:', err);
@@ -112,6 +110,7 @@ export class ExploreComponent implements OnInit {
           // Error handling is done by ErrorHandlerInterceptor
         },
       });
+    }, 500);
   }
 
   trackByPostId(index: number, post: Post) {
@@ -141,6 +140,7 @@ export class ExploreComponent implements OnInit {
 
   // Pagination
   loadMore() {
+    this.scrollPosition = window.scrollY;
     this.loadPosts(true);
   }
 

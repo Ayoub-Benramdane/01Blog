@@ -366,6 +366,11 @@
   color: #764ba2;
 }
 
+.author-username {
+  font-size: 13px;
+  color: #6b7280;
+}
+
 .post-time {
   font-size: 13px;
   color: #9ca3af;

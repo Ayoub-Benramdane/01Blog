@@ -123,7 +123,7 @@
                   </button>
                 </a>
                 <!-- Other User Actions -->
-                <ng-container *ngIf="!isOwnProfile">
+                <ng-container *ngIf="!isOwnProfile && user()?.status === 'ACTIVE'">
                   <button class="btn-follow" *ngIf="!isFollowing" (click)="followUser()">
                     <svg
                       xmlns="http://www.w3.org/2000/svg"

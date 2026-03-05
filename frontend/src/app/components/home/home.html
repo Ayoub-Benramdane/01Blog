@@ -323,6 +323,7 @@
 
             <div class="post-actions">
               <button
+                [disabled]="post.author.status === 'BANNED'"
                 class="action-button"
                 [class.active]="post.isLiked"
                 (click)="$event.stopPropagation(); toggleLike(post)"
@@ -345,6 +346,7 @@
                 <span>Like</span>
               </button>
               <button
+                [disabled]="post.author.status === 'BANNED'"
                 class="action-button"
                 (click)="$event.stopPropagation(); toggleComments(post.id)"
               >

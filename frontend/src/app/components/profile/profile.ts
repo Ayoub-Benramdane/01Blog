@@ -120,8 +120,6 @@ export class ProfileComponent implements OnInit {
 
   // Load posts of this user
   loadUserPosts(user: User, append: boolean = false) {
-    console.log(' Loading posts for user:', user, 'Append:', append);
-
     if (!user?.id || this.postsLoading || (append && !this.hasMore)) return;
     this.postsLoading = true;
 
@@ -356,7 +354,6 @@ export class ProfileComponent implements OnInit {
 
         this.user.update((user) => {
           user!.followersCount += 1;
-          console.log(user);
           return user;
         });
       },
@@ -524,8 +521,6 @@ export class ProfileComponent implements OnInit {
 
   openFollowersModal(): void {
     this.followersActiveTab = 'followers';
-    console.log('5555555555555');
-
     this.showFollowersModal = true;
   }
 
