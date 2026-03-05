@@ -99,7 +99,7 @@
           </label>
           
           <!-- Upload Button -->
-          <div class="upload-area" *ngIf="selectedMedia.length === 0">
+          <div class="upload-area" *ngIf="selectedMedia().length === 0">
             <input 
               type="file" 
               #fileInput
@@ -120,8 +120,8 @@
           </div>
 
           <!-- Media Preview Grid -->
-          <div class="media-preview-grid" *ngIf="selectedMedia.length > 0">
-            <div class="media-preview-item" *ngFor="let media of selectedMedia; let i = index">
+          <div class="media-preview-grid" *ngIf="selectedMedia().length > 0">
+            <div class="media-preview-item" *ngFor="let media of selectedMedia(); let i = index">
               <img *ngIf="media.type === 'image'" [src]="media.preview" alt="Preview" />
               <video *ngIf="media.type === 'video'" [src]="media.preview" muted></video>
               
@@ -148,7 +148,7 @@
             </div>
             
             <!-- Add More Button -->
-            <div class="add-more-media" *ngIf="selectedMedia.length < 10">
+            <div class="add-more-media" *ngIf="selectedMedia().length < 10">
               <input 
                 type="file" 
                 #fileInputMore
@@ -167,7 +167,7 @@
             </div>
           </div>
           
-          <p class="helper-text">{{ selectedMedia.length }}/5 media files selected</p>
+          <p class="helper-text">{{ selectedMedia.length }}/10 media files selected</p>
         </div>
 
         <!-- Error Message -->

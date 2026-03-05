@@ -38,7 +38,7 @@ export class CreatePost {
   @Output() postCreated = new EventEmitter<Post>();
 
   postForm: FormGroup;
-  selectedMedia: MediaFile[] = [];
+  selectedMedia: WritableSignal<MediaFile[]> = signal([]);
   selectedCategories: number[] = [];
   errorMessage: string = '';
   isSubmitting: boolean = false;
@@ -81,12 +81,11 @@ export class CreatePost {
 
       this.selectedCategories = this.postToEdit.categories.map((c) => c.id);
 
-      this.selectedMedia = this.postToEdit.media.map((m) => ({
+      this.selectedMedia = signal(this.postToEdit.media.map((m) => ({
         file: null,
         preview: m.url,
         type: m.type === 'IMAGE' ? 'image' : 'video',
-      }));
-
+      })));
       this.oldMediaPaths = this.postToEdit.media.map((m) => m.url);
     }
 
@@ -105,7 +104,7 @@ export class CreatePost {
 
   resetForm() {
     this.postForm.reset();
-    this.selectedMedia = [];
+    this.selectedMedia = signal([]);
     this.selectedCategories = [];
     this.errorMessage = '';
     this.isSubmitting = false;
@@ -183,22 +182,27 @@ export class CreatePost {
       // Create preview
       const reader = new FileReader();
       reader.onload = (e: any) => {
-        this.selectedMedia.push({
-          file: file,
-          preview: e.target.result,
-          type: isImage ? 'image' : 'video',
-        });
-        this.cdr.detectChanges();
+        this.selectedMedia.set([
+          ...this.selectedMedia(),
+          {
+            file: file,
+            preview: e.target.result,
+            type: isImage ? 'image' : 'video',
+          },
+        ]);
       };
       reader.readAsDataURL(file);
     });
-
+    
+    this.cdr.detectChanges();
     // Clear input
     event.target.value = '';
   }
 
   removeMedia(index: number) {
-    this.selectedMedia.splice(index, 1);
+    const currentMedia = this.selectedMedia();
+    const updatedMedia = currentMedia.filter((_, i) => i !== index);
+    this.selectedMedia.set(updatedMedia);
     this.oldMediaPaths.splice(index, 1);
     this.cdr.detectChanges();
   }
@@ -223,7 +227,7 @@ export class CreatePost {
           formData.append('categories', id.toString());
         });
 
-        this.selectedMedia.forEach((media) => {
+        this.selectedMedia().forEach((media) => {
           if (media.file) {
             formData.append('media', media.file);
           }
@@ -232,16 +236,7 @@ export class CreatePost {
         this.oldMediaPaths.forEach((path) => {
           formData.append('existingMediaPaths', path);
         });
-
-        //log size of request
-        let totalSize = 0;
-        formData.forEach((value) => {
-          if (value instanceof File) {
-            totalSize += value.size;
-          }
-        });
-        console.log('Total request size: ' + totalSize + ' bytes');
-
+        
         this.postService.updatePost(formData).subscribe({
           next: (updatedPost) => {
             this.snackBar.open('Post updated successfully!', '', {
@@ -252,7 +247,6 @@ export class CreatePost {
             this.modalClosed.emit();
           },
           error: (error) => {
-            console.log(error);
             this.isSubmitting = false;
             const errorMsg =
               error.error?.message ||
@@ -292,7 +286,7 @@ export class CreatePost {
           formData.append('categories', id.toString());
         });
 
-        this.selectedMedia.forEach((media) => {
+        this.selectedMedia().forEach((media) => {
           if (media.file) {
             formData.append('media', media.file);
           }
@@ -317,7 +311,6 @@ export class CreatePost {
           },
           error: (error) => {
             this.isSubmitting = false;
-            console.log('error', error);
 
             const errorMsg =
               error.error?.message ||
