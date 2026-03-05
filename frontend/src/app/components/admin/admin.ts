@@ -5,14 +5,10 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { AppDialogService } from '../../services/dialog.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import {
-  // AdminDashboardPost,
-  AdminDashboardReport,
-  AdminDashboardStats,
-  AdminDashboardUser,
-  AdminService,
-} from '../../services/admin.service';
+import { AdminDashboardReport, AdminDashboardStats } from '../../models/admin.model';
 import { Post } from '../../models/post.model';
+import { AdminService } from '../../services/admin.service';
+import { User } from '../../models/user.model';
 
 @Component({
   selector: 'app-admin',
@@ -30,9 +26,11 @@ export class AdminComponent implements OnInit {
     pendingReports: 0,
     bannedUsers: 0,
     bannedUsersPercent: 0,
+    deletedUsers: 0,
+    deletedUsersPercent: 0,
   };
 
-  users: AdminDashboardUser[] = [];
+  users: User[] = [];
   posts: Post[] = [];
   reports: AdminDashboardReport[] = [];
 
@@ -73,7 +71,7 @@ export class AdminComponent implements OnInit {
     this.adminService.getStats().subscribe({
       next: (stats) => {
         this.stats = stats;
-        this.cdr.detectChanges(); 
+        this.cdr.detectChanges();
       },
       error: (err) => this.handleError(err, 'Failed to load dashboard stats.'),
     });
@@ -86,7 +84,7 @@ export class AdminComponent implements OnInit {
           ...user,
           avatar: this.adminService.getAssetUrl(user.avatar),
         }));
-        this.cdr.detectChanges(); 
+        this.cdr.detectChanges();
       },
       error: (err) => this.handleError(err, 'Failed to load users.'),
     });
@@ -102,7 +100,7 @@ export class AdminComponent implements OnInit {
             avatar: this.adminService.getAssetUrl(post.author.avatar),
           },
         }));
-        this.cdr.detectChanges(); 
+        this.cdr.detectChanges();
       },
       error: (err) => this.handleError(err, 'Failed to load posts.'),
     });
@@ -111,8 +109,6 @@ export class AdminComponent implements OnInit {
   loadReports() {
     this.adminService.getReports(this.reportFilter).subscribe({
       next: (reports) => {
-        console.log(reports);
-        
         this.reports = reports.map((report) => ({
           ...report,
           reporter: {
@@ -120,7 +116,7 @@ export class AdminComponent implements OnInit {
             avatar: this.adminService.getAssetUrl(report.reporter.avatar),
           },
         }));
-        this.cdr.detectChanges(); 
+        this.cdr.detectChanges();
       },
       error: (err) => this.handleError(err, 'Failed to load reports.'),
     });
@@ -138,7 +134,7 @@ export class AdminComponent implements OnInit {
     this.loadUsers();
   }
 
-  banUser(user: AdminDashboardUser) {
+  banUser(user: User) {
     this.dialog
       .open({
         title: 'Ban User',
@@ -166,7 +162,7 @@ export class AdminComponent implements OnInit {
       });
   }
 
-  unbanUser(user: AdminDashboardUser) {
+  unbanUser(user: User) {
     this.dialog
       .open({
         title: 'Unban User',
@@ -190,6 +186,36 @@ export class AdminComponent implements OnInit {
             this.cdr.detectChanges();
           },
           error: (err) => this.handleError(err, `Failed to unban ${user.username}.`),
+        });
+      });
+  }
+
+  deleteUser(user: User) {
+    this.dialog
+      .open({
+        title: 'Delete User',
+        message: `Are you sure you want to delete ${user.username}? This action cannot be undone.`,
+        type: 'confirmation',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+
+        this.adminService.deleteUser(user.id).subscribe({
+          next: () => {
+            this.snackBar.open(`${user.username} has been deleted`, '', {
+              duration: 3000,
+              panelClass: ['success-snackbar'],
+            });
+            this.loadStats();
+            this.loadUsers();
+            this.loadReports();
+            this.cdr.detectChanges();
+          },
+          error: (err) => {
+            this.handleError(err, `Failed to delete ${user.username}.`);
+          },
         });
       });
   }

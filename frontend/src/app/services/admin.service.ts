@@ -3,49 +3,8 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environments';
 import { Post } from '../models/post.model';
-
-export interface AdminDashboardStats {
-  totalUsers: number;
-  newUsers: number;
-  totalPosts: number;
-  newPosts: number;
-  pendingReports: number;
-  bannedUsers: number;
-  bannedUsersPercent: number;
-}
-
-export interface AdminDashboardUser {
-  id: string;
-  username: string;
-  email: string;
-  firstname: string;
-  lastname: string;
-  avatar?: string;
-  status: 'ACTIVE' | 'BANNED' | string;
-  createdAt: string;
-  postsCount: number;
-}
-
-export interface AdminDashboardReport {
-  id: number;
-  reporter: {
-    id: string;
-    username: string;
-    firstname: string;
-    lastname: string;
-    avatar?: string;
-  };
-  reportedUser: {
-    id: string;
-    username: string;
-    firstname: string;
-    lastname: string;
-  };
-  reason: string;
-  status: 'PENDING' | 'RESOLVED' | string;
-  createdAt: string;
-  postId: string;
-}
+import { AdminDashboardStats, AdminDashboardReport } from '../models/admin.model';
+import { User } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class AdminService {
@@ -58,13 +17,13 @@ export class AdminService {
     return this.http.get<AdminDashboardStats>(`${this.baseUrl}/stats`);
   }
 
-  getUsers(status: string = 'all', search: string = ''): Observable<AdminDashboardUser[]> {
+  getUsers(status: string = 'all', search: string = ''): Observable<User[]> {
     let params = new HttpParams().set('status', status);
     const normalizedSearch = search.trim();
     if (normalizedSearch) {
       params = params.set('search', normalizedSearch);
     }
-    return this.http.get<AdminDashboardUser[]>(`${this.baseUrl}/users`, { params });
+    return this.http.get<User[]>(`${this.baseUrl}/users`, { params });
   }
 
   getPosts(search: string = ''): Observable<Post[]> {
@@ -89,6 +48,12 @@ export class AdminService {
 
   unbanUser(userId: string): Observable<string> {
     return this.http.put<string>(`${this.baseUrl}/users/${userId}/unban`, '', {
+      responseType: 'text' as 'json',
+    });
+  }
+
+  deleteUser(userId: string): Observable<string> {
+    return this.http.put<string>(`${this.baseUrl}/users/${userId}/delete`, '', {
       responseType: 'text' as 'json',
     });
   }

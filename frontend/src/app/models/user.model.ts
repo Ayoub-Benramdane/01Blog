@@ -24,4 +24,5 @@ export interface Author {
   lastname: string;
   avatar: string;
   role: string;
+  status: string;
 }
