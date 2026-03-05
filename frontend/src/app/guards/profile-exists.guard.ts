@@ -10,30 +10,20 @@ export const ProfileExistsGuard: CanActivateFn = (route) => {
   const username = route.paramMap.get('username');
 
   if (!username) {
-    router.navigate(['/not-found'], { replaceUrl: true });
-    return false;
+    return router.createUrlTree(['/not-found']);
   }
 
-  // Handle 'me' case - always allow
   if (username.trim() === 'me') {
     return true;
   }
 
   return userService.getUserByUsername(username).pipe(
     map((user) => {
-        console.log(user);
-        
-      // Check if user is banned or deleted
-      if (user.status === 'BANNED' || user.status === 'DELETED') {
-        router.navigate(['/not-found'], { replaceUrl: true });
-        return false;
+      if (user.status === 'DELETED') {
+        return router.createUrlTree(['/not-found']);
       }
       return true;
     }),
-    catchError(() => {
-      // Profile does not exist or error occurred
-      router.navigate(['/not-found'], { replaceUrl: true });
-      return of(false);
-    })
+    catchError(() => of(router.createUrlTree(['/not-found']))),
   );
 };
