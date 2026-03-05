@@ -16,6 +16,7 @@ import com.zone.blog.exception.UnauthorizedException;
 import com.zone.blog.helper.EntityToDto;
 import com.zone.blog.model.Comment;
 import com.zone.blog.model.Post;
+import com.zone.blog.model.Type;
 import com.zone.blog.model.User;
 import com.zone.blog.repository.CommentRepository;
 
@@ -23,12 +24,14 @@ import com.zone.blog.repository.CommentRepository;
 public class CommentService {
     private final CommentRepository commentRepository;
     private final UserService userService;
+    private final NotificationService notificationService;
     private final PostService postService;
     private final EntityToDto entityToDto;
 
-    public CommentService(CommentRepository commentRepository, UserService userService, PostService postService, EntityToDto entityToDto) {
+    public CommentService(CommentRepository commentRepository, UserService userService, NotificationService notificationService, PostService postService, EntityToDto entityToDto) {
         this.commentRepository = commentRepository;
         this.userService = userService;
+        this.notificationService = notificationService;
         this.postService = postService;
         this.entityToDto = entityToDto;
     }
@@ -52,6 +55,8 @@ public class CommentService {
         comment.setContent(commentRequest.getContent());
         comment.setPost(post);
         commentRepository.save(comment);
+
+        notificationService.notifyPostAuthor(post, user, Type.NEW_COMMENT);
 
         return entityToDto.convertToCommentDTO(comment);
     }

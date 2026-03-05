@@ -37,7 +37,7 @@ public class Notification {
     private User actor;
 
     @ManyToOne
-    @JoinColumn(name = "post_id", nullable = false)
+    @JoinColumn(name = "post_id", nullable = true)
     private Post post;
 
     public Status status;

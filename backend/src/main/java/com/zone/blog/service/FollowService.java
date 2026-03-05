@@ -8,16 +8,20 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.zone.blog.exception.BadRequestException;
 import com.zone.blog.model.Follow;
+import com.zone.blog.model.Type;
 import com.zone.blog.model.User;
 import com.zone.blog.repository.FollowRepository;
+
 
 @Service
 public class FollowService {
 
     public final FollowRepository followRepository;
+    public final NotificationService notificationService;
 
-    public FollowService(FollowRepository followRepository) {
+    public FollowService(FollowRepository followRepository, NotificationService notificationService) {
         this.followRepository = followRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -48,6 +52,9 @@ public class FollowService {
         newFollow.setFollower(currentUser);
         newFollow.setFollowed(userToFollow);
         followRepository.save(newFollow);
+
+
+        notificationService.notifyFollowing(currentUser, userToFollow, Type.NEW_FOLLOWER);
     }
 
     @Transactional(rollbackFor = Exception.class)
