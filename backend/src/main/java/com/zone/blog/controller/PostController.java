@@ -1,6 +1,4 @@
 package com.zone.blog.controller;
-
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -47,7 +45,7 @@ public class PostController {
         return ResponseEntity.ok(postService.createPost(postData));
     }
 
-    @PutMapping("edit")
+    @PutMapping("/edit")
     public ResponseEntity<FeedResponse> updatePost(@Valid @ModelAttribute PostRequest postData) {
         return ResponseEntity.ok(postService.updatePost(postData));
     }
