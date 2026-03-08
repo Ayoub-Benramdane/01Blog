@@ -227,6 +227,46 @@
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
+.post-categories {
+  display: flex;
+  flex-wrap: wrap;
+  padding-left: 20px;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+
+  color: #334155; /* slate-700 */
+  background-color: #f1f5f9; /* slate-100 */
+
+  border-radius: 999px; /* pill shape */
+  border: 1px solid #e2e8f0; /* subtle border */
+
+  cursor: default;
+  transition: all 0.2s ease-in-out;
+}
+
+/* Hover effect */
+.category-badge:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+  transform: translateY(-1px);
+}
+
+/* Icon styling (emoji or icon font) */
+.category-badge span,
+.category-badge::first-letter {
+  font-size: 1rem;
+}
+
 /* Loading Skeleton */
 .loading-container {
   display: flex;
