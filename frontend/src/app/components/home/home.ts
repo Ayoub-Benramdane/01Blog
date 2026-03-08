@@ -477,6 +477,7 @@ export class HomeComponent implements OnInit {
                 panelClass: ['success-snackbar'],
               },
             );
+            this.cdr.detectChanges();
           },
           error: (err) => {
             if (err.status === 401) {

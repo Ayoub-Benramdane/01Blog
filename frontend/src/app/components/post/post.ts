@@ -50,6 +50,19 @@ export class PostComponent implements OnInit {
   // Comment
   commentText: string = '';
 
+  reportingPostId: string | null = null;
+  reportReason: string = '';
+  reportingLoading = false;
+  selectedReason: string = '';
+  customReason: string = '';
+  reportReasons: string[] = [
+    'Spam',
+    'Inappropriate content',
+    'Harassment',
+    'Hate speech',
+    'False information',
+  ];
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -305,16 +318,83 @@ export class PostComponent implements OnInit {
         });
       });
   }
+  
+  openReportModal(postId: string) {
+    this.reportingPostId = postId;
+    this.reportReason = '';
+  }
 
-  reportPost() {
-    if (!this.post()) return;
-    console.log('Report post:', this.post().id);
-    this.showPostMenu = false;
-    // Open report modal
-    this.snackBar.open('Report functionality coming soon!', '', {
-      duration: 3000,
-      panelClass: ['info-snackbar'],
-    });
+  closeReportModal() {
+    this.reportingPostId = null;
+    this.reportReason = '';
+    this.reportingLoading = false;
+  }
+
+  confirmReport() {
+    if (!this.canSubmit()) return;
+    this.reportingLoading = true;
+
+    const reason = this.selectedReason === 'OTHER' ? this.customReason : this.selectedReason;
+
+    this.dialog
+      .open({
+        title: 'Report Post',
+        message: 'Are you sure you want to report this post? Our team will review it shortly.',
+        type: 'confirmation',
+        confirmText: 'Report',
+        cancelText: 'Cancel',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+
+        this.postService.reportPost(this.reportingPostId!, reason).subscribe({
+          next: () => {
+            this.closeReportModal();
+            this.snackBar.open(
+              'Post reported. Thank you for helping us keep the community safe!',
+              '',
+              {
+                duration: 3000,
+                panelClass: ['success-snackbar'],
+              },
+            );
+            this.cdr.detectChanges();
+          },
+          error: (err) => {
+            if (err.status === 401) {
+              this.router.navigate(['/unauthorized']);
+            } else if (err.status === 500 || err.status === 503) {
+              this.router.navigate(['/server-error']);
+            } else if (err.status === 404) {
+              this.router.navigate(['/not-found']);
+            } else if (err.status === 429) {
+              this.snackBar.open('Too many requests. Please try again later.', '', {
+                duration: 3000,
+                panelClass: ['error-snackbar'],
+              });
+            } else {
+              this.snackBar.open(
+                err.error?.message || 'Failed to report post. Please try again.',
+                '',
+                {
+                  duration: 3000,
+                  panelClass: ['error-snackbar'],
+                },
+              );
+            }
+          },
+        });
+      });
+  }
+
+  canSubmit(): boolean {
+    if (!this.selectedReason) return false;
+
+    if (this.selectedReason === 'OTHER') {
+      return !!this.customReason.trim();
+    }
+
+    return true;
   }
 
   copyLink() {
