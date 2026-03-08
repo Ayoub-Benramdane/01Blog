@@ -52,6 +52,8 @@ import com.zone.blog.repository.NotificationRepository;
 import com.zone.blog.repository.PostRepository;
 import com.zone.blog.repository.ReportRepository;
 import com.zone.blog.repository.UserRepository;
+import com.zone.blog.service.FileStorageService.StoredFile;
+import com.zone.blog.service.FileStorageService.StoredMediaType;
 
 @Service
 public class PostService {
@@ -119,16 +121,16 @@ public class PostService {
         Set<Media> feedMedia = new HashSet<>();
         if (postData.getMedia() != null && !postData.getMedia().isEmpty()) {
             for (MultipartFile mediaFile : postData.getMedia()) {
-                String url = fileStorageService.storeFile(mediaFile, "post");
+                StoredFile storedFile = fileStorageService.storeFileWithMetadata(mediaFile, "post");
                 Media media = new Media();
-                if (mediaFile.getContentType().startsWith("image/")) {
-                    media.setUrl("posts/images/" + url);
+                if (storedFile.mediaType() == StoredMediaType.IMAGE) {
+                    media.setUrl("posts/images/" + storedFile.fileName());
                     media.setType("IMAGE");
-                } else if (mediaFile.getContentType().startsWith("video/")) {
-                    media.setUrl("posts/videos/" + url);
+                } else if (storedFile.mediaType() == StoredMediaType.VIDEO) {
+                    media.setUrl("posts/videos/" + storedFile.fileName());
                     media.setType("VIDEO");
                 } else {
-                    throw new BadRequestException("Unsupported media type: " + mediaFile.getContentType());
+                    throw new BadRequestException("Unsupported media type: " + storedFile.mimeType());
                 }
                 media.setPost(postModel);
                 feedMedia.add(media);
@@ -157,6 +159,7 @@ public class PostService {
         postModel.setTitle(postData.getTitle());
         postModel.setContent(postData.getContent());
         postModel.setCategories(categories);
+        postModel.setIsUpdated(true);
 
         postRepository.save(postModel);
         postRepository.flush();
@@ -179,16 +182,16 @@ public class PostService {
 
         if (postData.getMedia() != null && !postData.getMedia().isEmpty()) {
             for (MultipartFile mediaFile : postData.getMedia()) {
-                String url = fileStorageService.storeFile(mediaFile, "post");
+                StoredFile storedFile = fileStorageService.storeFileWithMetadata(mediaFile, "post");
                 Media media = new Media();
-                if (mediaFile.getContentType().startsWith("image/")) {
-                    media.setUrl("posts/images/" + url);
+                if (storedFile.mediaType() == StoredMediaType.IMAGE) {
+                    media.setUrl("posts/images/" + storedFile.fileName());
                     media.setType("IMAGE");
-                } else if (mediaFile.getContentType().startsWith("video/")) {
-                    media.setUrl("posts/videos/" + url);
+                } else if (storedFile.mediaType() == StoredMediaType.VIDEO) {
+                    media.setUrl("posts/videos/" + storedFile.fileName());
                     media.setType("VIDEO");
                 } else {
-                    throw new BadRequestException("Unsupported media type: " + mediaFile.getContentType());
+                    throw new BadRequestException("Unsupported media type: " + storedFile.mimeType());
                 }
                 media.setPost(postModel);
                 feedMedia.add(media);

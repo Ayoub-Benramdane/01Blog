@@ -1,12 +1,14 @@
 package com.zone.blog.service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Set;
 import java.util.UUID;
 
+import org.apache.tika.Tika;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,10 +26,19 @@ public class FileStorageService {
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
 
     private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
-            "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif");
+            "image/svg+xml", "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif");
 
     private static final Set<String> ALLOWED_VIDEO_TYPES = Set.of(
             "video/mp4", "video/webm");
+
+    private static final Tika TIKA = new Tika();
+
+    public enum StoredMediaType {
+        IMAGE,
+        VIDEO
+    }
+
+    public record StoredFile(String fileName, StoredMediaType mediaType, String mimeType) {}
 
     public FileStorageService(@Value("${file.upload-dir}") String uploadDir) {
         Path baseLocation = Path.of(uploadDir).toAbsolutePath().normalize();
@@ -49,6 +60,10 @@ public class FileStorageService {
     }
 
     public String storeFile(MultipartFile file, String type) {
+        return storeFileWithMetadata(file, type).fileName();
+    }
+
+    public StoredFile storeFileWithMetadata(MultipartFile file, String type) {
 
         if (file == null || file.isEmpty()) {
             throw new BadRequestException("File is empty");
@@ -58,28 +73,16 @@ public class FileStorageService {
             throw new BadRequestException("File exceeds maximum allowed size");
         }
 
-        String contentType = file.getContentType();
-        if (contentType == null) {
-            throw new BadRequestException("Invalid file type");
-        }
-
-        // Validation by type
-        switch (type.toLowerCase()) {
-            case "avatar", "cover", "post" -> {
-                if (ALLOWED_IMAGE_TYPES.contains(contentType)) break;
-                if ("post".equalsIgnoreCase(type) && ALLOWED_VIDEO_TYPES.contains(contentType)) break;
-                throw new BadRequestException("Unsupported file type");
-            }
-            default -> throw new BadRequestException("Invalid upload category");
-        }
+        String detectedType = detectMimeType(file);
+        StoredMediaType mediaType = resolveMediaType(type, detectedType);
 
         try {
-            String extension = getSafeExtension(file.getOriginalFilename());
+            String extension = resolveExtension(file.getOriginalFilename(), detectedType);
             String newFileName = UUID.randomUUID().toString() + "." + extension;
 
             Path targetLocation = switch (type.toLowerCase()) {
                 case "cover" -> coverStorageLocation.resolve(newFileName);
-                case "post" -> ALLOWED_VIDEO_TYPES.contains(contentType)
+                case "post" -> mediaType == StoredMediaType.VIDEO
                         ? postVideoStorageLocation.resolve(newFileName)
                         : postImageStorageLocation.resolve(newFileName);
                 default -> avatarStorageLocation.resolve(newFileName);
@@ -87,11 +90,58 @@ public class FileStorageService {
 
             Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
 
-            return newFileName;
+            return new StoredFile(newFileName, mediaType, detectedType);
 
         } catch (IOException e) {
             throw new com.zone.blog.exception.StorageException("FILE_STORE_ERROR", "Could not store file", e);
         }
+    }
+
+    private String detectMimeType(MultipartFile file) {
+        try (InputStream inputStream = file.getInputStream()) {
+            String detected = TIKA.detect(inputStream, file.getOriginalFilename());
+            if (detected == null || "application/octet-stream".equalsIgnoreCase(detected)) {
+                throw new BadRequestException("Unsupported file type");
+            }
+            return detected;
+        } catch (IOException e) {
+            throw new com.zone.blog.exception.StorageException("FILE_TYPE_DETECTION_ERROR",
+                    "Could not detect file type", e);
+        }
+    }
+
+    private StoredMediaType resolveMediaType(String type, String contentType) {
+        return switch (type.toLowerCase()) {
+            case "avatar", "cover" -> {
+                if (!ALLOWED_IMAGE_TYPES.contains(contentType)) {
+                    throw new BadRequestException("Unsupported file type");
+                }
+                yield StoredMediaType.IMAGE;
+            }
+            case "post" -> {
+                if (ALLOWED_IMAGE_TYPES.contains(contentType)) {
+                    yield StoredMediaType.IMAGE;
+                }
+                if (ALLOWED_VIDEO_TYPES.contains(contentType)) {
+                    yield StoredMediaType.VIDEO;
+                }
+                throw new BadRequestException("Unsupported file type");
+            }
+            default -> throw new BadRequestException("Invalid upload category");
+        };
+    }
+
+    private String resolveExtension(String originalFilename, String detectedType) {
+        return switch (detectedType.toLowerCase()) {
+            case "image/jpeg", "image/jpg" -> "jpg";
+            case "image/png" -> "png";
+            case "image/webp" -> "webp";
+            case "image/gif" -> "gif";
+            case "image/svg+xml" -> "svg";
+            case "video/mp4" -> "mp4";
+            case "video/webm" -> "webm";
+            default -> getSafeExtension(originalFilename);
+        };
     }
 
     private String getSafeExtension(String filename) {
