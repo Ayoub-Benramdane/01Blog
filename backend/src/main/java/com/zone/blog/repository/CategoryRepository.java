@@ -19,9 +19,10 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     @Query(value = """
             SELECT c.*
             FROM categories c
-            LEFT JOIN post_categories pc ON pc.category_id = c.id
-            LEFT JOIN posts p ON p.id = pc.post_id
+            INNER JOIN post_categories pc ON pc.category_id = c.id
+            INNER JOIN posts p ON p.id = pc.post_id
             GROUP BY c.id
+            HAVING COUNT(p.id) > 0
             ORDER BY COUNT(p.id) DESC
             LIMIT 10
             """, nativeQuery = true)

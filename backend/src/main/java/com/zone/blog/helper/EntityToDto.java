@@ -22,7 +22,8 @@ import com.zone.blog.model.User;
 @Component
 public class EntityToDto {
 
-        public UserDTO convertToUserDTO(CustomUserDetails userDetails, User user, boolean isFollowing, int followersCount, int followingCount) {
+        public UserDTO convertToUserDTO(CustomUserDetails userDetails, User user, boolean isFollowing,
+                        int followersCount, int followingCount) {
 
                 UserDTO userDto = new UserDTO();
                 userDto.setId(user.getId());
@@ -93,5 +94,14 @@ public class EntityToDto {
                 commentDto.setCreatedAt(comment.getCreatedAt());
 
                 return commentDto;
+        }
+
+        public CategoryDTO convertToCategoryDTO(Category category) {
+                return new CategoryDTO(
+                                category.getId(),
+                                category.getName(),
+                                category.getIcon(),
+                                category.getColor(),
+                                category.getBackground());
         }
 }

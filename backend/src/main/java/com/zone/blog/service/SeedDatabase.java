@@ -48,21 +48,25 @@ public class SeedDatabase {
         categories = new String[] {
                 "General", "Technology", "Health", "Travel", "Food", "Lifestyle", "Education",
                 "Finance", "Entertainment", "Sports", "Science", "Art", "Politics", "Environment",
-                "Culture", "History", "Fashion", "Music", "Movies", "Books", "Photography", "Gaming"
+                "Culture", "History", "Fashion", "Music", "Movies", "Books", "Photography", "Gaming",
+                "Programming", "Backend", "Frontend", "DevOps", "Productivity"
         };
 
         icons = new String[] {
                 "🗂️", "💻", "🩺", "✈️", "🍔", "🏡", "🎓", "💰", "🎬", "⚽", "🔬",
-                "🎨", "🏛️", "🌍", "🏺", "⏳", "👗", "🎵", "🎥", "📚", "📷", "🎮"
+                "🎨", "🏛️", "🌍", "🏺", "⏳", "👗", "🎵", "🎥", "📚", "📷", "🎮",
+                "👨‍💻", "👩‍💻", "⚙️", "📈", "🧑‍💼"
         };
 
         colors = new String[] {
                 "#455A64","#1976D2","#0097A7","#303F9F","#E64A19","#C2185B","#512DA8","#388E3C","#7B1FA2","#D32F2F","#00796B",
-                "#C2185B","#5D4037","#689F38","#FFA000","#616161","#AD1457","#4527A0","#C62828","#37474F","#F57C00","#6A1B9A"};
+                "#C2185B","#5D4037","#689F38","#FFA000","#616161","#AD1457","#4527A0","#C62828","#37474F","#F57C00","#6A1B9A",
+                "#1976D2","#00796B","#512DA8","#388E3C","#7B1FA2"};
 
         backgrounds = new String[] {
                 "#ECEFF1","#E3F2FD","#E0F7FA","#E8EAF6","#FBE9E7","#FCE4EC","#EDE7F6","#E8F5E9","#F3E5F5","#FFEBEE","#E0F2F1",
-                "#FCE4EC","#EFEBE9","#F1F8E9","#FFF8E1","#F5F5F5","#FCE4EC","#EDE7F6","#FFEBEE","#ECEFF1","#FFF3E0","#F3E5F5" };
+                "#FCE4EC","#EFEBE9","#F1F8E9","#FFF8E1","#F5F5F5","#FCE4EC","#EDE7F6","#FFEBEE","#ECEFF1","#FFF3E0","#F3E5F5",
+                "#E3F2FD","#E0F7FA","#EDE7F6","#E8F5E9","#F3E5F5"};
 
         for (int i = 0; i < categories.length; i++) {
             String categoryName = categories[i];
