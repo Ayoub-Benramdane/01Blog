@@ -21,7 +21,6 @@ import com.zone.blog.service.UserService;
 
 import jakarta.validation.Valid;
 
-
 @RestController
 @RequestMapping("/api/auth/")
 public class AuthController {
@@ -49,12 +48,13 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest userRequest) {
         userService.loginUser(userRequest);
-        UserDetails userDetails = customUserDetailsService.loadUserByUsername(userRequest.getIdentifier().toLowerCase());
-
+        UserDetails userDetails = customUserDetailsService
+                .loadUserByUsername(userRequest.getIdentifier().toLowerCase());
         User user = userService.getUserById(((CustomUserDetails) userDetails).getUserId());
         String token = jwtService.generateToken(userDetails);
         CustomUserDetails customUserDetails = (CustomUserDetails) userDetails;
 
-        return ResponseEntity.ok(new LoginResponse("login successful", entityToDto.convertToUserDTO(customUserDetails, user, false, 0, 0), token, null));
+        return ResponseEntity.ok(new LoginResponse("login successful",
+                entityToDto.convertToUserDTO(customUserDetails, user, false, 0, 0), token, null));
     }
 }

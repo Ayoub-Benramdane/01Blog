@@ -22,13 +22,19 @@ export class AuthService {
     if (token && user) {
       this.currentUserSubject.next(user);
     }
+
+    window.addEventListener('storage', (event: StorageEvent) => {
+      if (event.key === 'token' && event.oldValue !== event.newValue) {
+        this.router.navigate(['/login']);
+      }
+    });
   }
 
   login(credentials: { identifier: string; password: string }): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, credentials).pipe(
       tap((response) => {
         if (!response.error && response.token) {
-          localStorage.setItem('token', response.token);
+          this.saveAccessToken(response.token);
           if (response.user) {            
             localStorage.setItem('username', response.user.username);
             localStorage.setItem('user', JSON.stringify(response.user));
@@ -62,12 +68,14 @@ export class AuthService {
   }
 
   saveAccessToken(token: string) {
-    localStorage.setItem('token', token);
+    this.saveAccessTokenWithRedirect(token, false);
   }
 
-  refreshToken() {
-    const refreshToken = localStorage.getItem('refreshToken');
-    return this.http.post('/auth/refresh', { refreshToken });
+  saveAccessTokenWithRedirect(token: string, redirectToLogin: boolean) {
+    localStorage.setItem('token', token);
+    if (redirectToLogin) {
+      this.router.navigate(['/login']);
+    }
   }
 
   getUser(): any {

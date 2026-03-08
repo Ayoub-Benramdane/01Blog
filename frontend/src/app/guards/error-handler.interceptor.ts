@@ -65,9 +65,15 @@ export class ErrorHandlerInterceptor implements HttpInterceptor {
 
     // 401 Unauthorized - Token expired or missing
     if (status === 401) {
+      const rawError = typeof errorBody === 'string' ? errorBody : errorBody?.message;
+      const isInactiveAccount =
+        typeof rawError === 'string' && rawError.includes('ACCOUNT_INACTIVE');
+
       this.authService.logout();
       return {
-        message: 'Your session has expired. Please login again.',
+        message: isInactiveAccount
+          ? 'Your account is not active. Please contact support.'
+          : 'Your session has expired. Please login again.',
         statusCode: 401,
         shouldNavigate: true,
         navigateTo: '/login',

@@ -4,13 +4,17 @@ import { environment } from '../../environments/environments';
 import { User } from '../models/user.model';
 import { tap } from 'rxjs/internal/operators/tap';
 import { UpdateUserInfoResponse } from '../models/update.user.model';
+import { AuthService } from './auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
   private _currentUser = signal<User | null>(null);
   currentUser = this._currentUser.asReadonly();
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private authService: AuthService,
+  ) {}
 
   setCurrentUser(user: User | null) {
     if (user && user.avatar && !user.avatar.startsWith('http')) {
@@ -38,7 +42,9 @@ export class UserService {
       .pipe(
         tap((updatedUser) => {
           if (updatedUser) {
-            localStorage.setItem('token', updatedUser.token);
+            if (updatedUser.token) {
+              this.authService.saveAccessTokenWithRedirect(updatedUser.token, true);
+            }
             if (updatedUser.user) {
               localStorage.setItem('username', updatedUser.user.username);
               localStorage.setItem('user', JSON.stringify(updatedUser.user));
@@ -80,7 +86,7 @@ export class UserService {
       })
       .pipe(
         tap(() => {
-          localStorage.clear();
+          this.authService.logout();
         }),
       );
   }
@@ -121,5 +127,12 @@ export class UserService {
 
   searchUsers(query: string) {
     return this.http.get<User[]>(`${environment.apiUrl}/profile/users/search?q=${encodeURIComponent(query)}`);
+  }
+
+  reportUser(userId: string, reason: string) {
+    return this.http.post<string>(`${environment.apiUrl}/profile/report`, { userId, reason }, {
+      headers: { 'Content-Type': 'application/json' },
+      responseType: 'text' as 'json',
+    });
   }
 }
