@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,7 +17,9 @@ import com.zone.blog.dto.response.UserDTO;
 import com.zone.blog.dto.response.admin.AdminDashboardReportResponse;
 import com.zone.blog.dto.response.admin.AdminDashboardStatsResponse;
 import com.zone.blog.exception.BadRequestException;
+import com.zone.blog.exception.ForbiddenException;
 import com.zone.blog.exception.NotFoundException;
+import com.zone.blog.exception.UnauthorizedException;
 import com.zone.blog.helper.EntityToDto;
 import com.zone.blog.model.Post;
 import com.zone.blog.model.Report;
@@ -35,6 +38,7 @@ public class AdminService {
 
     private final EntityToDto entityToDto;
 
+    private final PostService postService;
     private final UserRepository userRepository;
     private final PostRepository postRepository;
     private final FollowRepository followRepository;
@@ -42,11 +46,12 @@ public class AdminService {
     private final LikeRepository likeRepository;
     private final CommentRepository commentRepository;
 
-    public AdminService(UserRepository userRepository, PostRepository postRepository,
+    public AdminService(UserRepository userRepository, PostRepository postRepository, PostService postService, 
             ReportRepository reportRepository, LikeRepository likeRepository,
             CommentRepository commentRepository, FollowRepository followRepository, EntityToDto entityToDto) {
         this.userRepository = userRepository;
         this.postRepository = postRepository;
+        this.postService = postService;
         this.reportRepository = reportRepository;
         this.likeRepository = likeRepository;
         this.followRepository = followRepository;
@@ -190,6 +195,29 @@ public class AdminService {
         followRepository.deleteByFollowedId(userId);
         followRepository.deleteByFollowerId(userId);
         postRepository.deletePostsByAuthorId(userId, Status.HIDDEN);
+    }
+
+    @CacheEvict(value = "posts", key = "#postId")
+    @Transactional(rollbackFor = Exception.class)
+    public String hidePost(UUID postId, CustomUserDetails userDetails) {
+
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+        if (!userDetails.getRole().equals("ROLE_ADMIN")) {
+            throw new ForbiddenException("You are not authorized to hide this post");
+        }
+
+        Post post = postService.findPostById(postId);
+        if (post.getStatus() == Status.HIDDEN) {
+            post.setStatus(Status.ACTIVE);
+            postRepository.save(post);
+             return "Post unhidden successfully";
+        }
+        post.setStatus(Status.HIDDEN);
+        postRepository.save(post);
+
+        return "Post hidden successfully";
     }
 
     @Transactional(rollbackFor = Exception.class)

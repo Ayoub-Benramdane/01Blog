@@ -467,12 +467,12 @@ tbody tr:hover {
   transform: scale(1.1);
 }
 
-.btn-action.delete {
+.btn-action.delete, .btn-action.hidden {
   background: rgba(239, 68, 68, 0.1);
   color: #ef4444;
 }
 
-.btn-action.delete:hover {
+.btn-action.delete:hover, .btn-action.hidden:hover {
   background: rgba(239, 68, 68, 0.2);
   transform: scale(1.1);
 }

@@ -224,6 +224,34 @@ export class AdminComponent implements OnInit {
     this.loadPosts();
   }
 
+  hidePost(post: Post) {
+    this.dialog
+      .open({
+        title: 'Hide Post',
+        message: 'Are you sure you want to hide this post? This action cannot be undone.',
+        type: 'confirmation',
+        confirmText: 'Hide',
+        cancelText: 'Cancel',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+
+        this.adminService.hidePost(post.id).subscribe({
+          next: () => {
+            this.snackBar.open('Post hidden successfully!', '', {
+              duration: 3000,
+              panelClass: ['success-snackbar'],
+            });
+            this.loadStats();
+            this.loadPosts();
+            this.loadReports();
+            this.cdr.detectChanges();
+          },
+          error: (err) => this.handleError(err, 'Failed to hide post.'),
+        });
+      });
+  }
+
   deletePost(post: Post) {
     this.dialog
       .open({

@@ -58,6 +58,12 @@ export class AdminService {
     });
   }
 
+  hidePost(postId: string): Observable<string> {
+    return this.http.put<string>(`${this.baseUrl}/posts/${postId}/hide`, '', {
+      responseType: 'text' as 'json',
+    });
+  }
+
   deletePost(postId: string): Observable<string> {
     return this.http.delete<string>(`${this.baseUrl}/posts/${postId}`, {
       responseType: 'text' as 'json',

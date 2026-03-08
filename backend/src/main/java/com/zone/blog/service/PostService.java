@@ -424,6 +424,11 @@ public class PostService {
                     post.getAuthor().getUsername());
         }
 
+        if (post.getStatus() == Status.HIDDEN && !post.getAuthor().getId().equals(currentUserId)
+                && !userDetails.getRole().equals("ROLE_ADMIN")) {
+            throw new NotFoundException("Post not found");
+        }
+
         boolean isAuthor = post.getAuthor().getId().equals(currentUserId);
 
         Follow follow = followRepository.findFollowersByFollowed_Id(post.getAuthor().getId()).stream()
