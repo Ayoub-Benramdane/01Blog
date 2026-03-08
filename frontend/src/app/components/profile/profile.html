@@ -162,6 +162,28 @@
                     </svg>
                     <span>Unfollow</span>
                   </button>
+
+                  <button
+                    class="btn-report"
+                    *ngIf="!isOwnProfile && user()?.status === 'ACTIVE' && user()?.role !== 'ADMIN'"
+                    (click)="openReportModal()"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                      <line x1="4" y1="22" x2="4" y2="15" />
+                    </svg>
+                    <span> Report</span>
+                  </button>
                 </ng-container>
               </div>
             </div>
@@ -855,6 +877,91 @@
       </div>
     </main>
   </div>
+
+  <!-- Report User Modal -->
+  <div class="modal-overlay" *ngIf="showReportModal" (click)="closeReportModal()">
+    <div class="modal-content report-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Report User</h2>
+        <button class="close-btn" (click)="closeReportModal()" aria-label="Close">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="report-description">Why are you reporting @{{ user()?.username }}?</p>
+
+        <div class="report-reasons">
+          <label class="reason-option">
+            <input type="radio" name="reason" value="SPAM" [(ngModel)]="selectedReason" />
+            <span>Spam or misleading</span>
+          </label>
+
+          <label class="reason-option">
+            <input type="radio" name="reason" value="HARASSMENT" [(ngModel)]="selectedReason" />
+            <span>Harassment or bullying</span>
+          </label>
+
+          <label class="reason-option">
+            <input type="radio" name="reason" value="HATE_SPEECH" [(ngModel)]="selectedReason" />
+            <span>Hate speech or offensive content</span>
+          </label>
+
+          <label class="reason-option">
+            <input type="radio" name="reason" value="FAKE_ACCOUNT" [(ngModel)]="selectedReason" />
+            <span>Fake account or impersonation</span>
+          </label>
+
+          <label class="reason-option">
+            <input type="radio" name="reason" value="INAPPROPRIATE" [(ngModel)]="selectedReason" />
+            <span>Inappropriate behavior</span>
+          </label>
+
+          <label class="reason-option">
+            <input type="radio" name="reason" value="OTHER" [(ngModel)]="selectedReason" />
+            <span>Other (please specify)</span>
+          </label>
+
+          <textarea
+            *ngIf="selectedReason === 'OTHER'"
+            [(ngModel)]="customReason"
+            placeholder="Please describe the issue (minimum 10 characters)"
+            rows="4"
+            class="custom-reason-input"
+            maxlength="200"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel" (click)="closeReportModal()" [disabled]="reportingLoading">
+          Cancel
+        </button>
+        <button
+          class="btn-report"
+          (click)="confirmReport()"
+          [disabled]="!canSubmitReport() || reportingLoading"
+        >
+          <span *ngIf="!reportingLoading">Report</span>
+          <span *ngIf="reportingLoading">Reporting...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <app-followers
     *ngIf="showFollowersModal"
     [profileUsername]="user()?.username"

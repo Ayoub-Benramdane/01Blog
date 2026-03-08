@@ -16,9 +16,12 @@ import com.zone.blog.dto.request.UpdateUserInfoRequest;
 import com.zone.blog.exception.BadRequestException;
 import com.zone.blog.exception.NotFoundException;
 import com.zone.blog.exception.UnauthorizedException;
+import com.zone.blog.model.Report;
 import com.zone.blog.model.Role;
 import com.zone.blog.model.Status;
+import com.zone.blog.model.Type;
 import com.zone.blog.model.User;
+import com.zone.blog.repository.ReportRepository;
 import com.zone.blog.repository.UserRepository;
 
 @Service
@@ -28,13 +31,18 @@ public class UserService {
     private final UserRepository userRepository;
     public final SeedDatabase seedDatabase;
     private final FileStorageService fileStorageService;
+    private final ReportRepository reportRepository;
+    private final NotificationService notificationService;
 
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-            SeedDatabase seedDatabase, FileStorageService fileStorageService) {
+            SeedDatabase seedDatabase, FileStorageService fileStorageService,
+            ReportRepository reportRepository, NotificationService notificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.seedDatabase = seedDatabase;
         this.fileStorageService = fileStorageService;
+        this.reportRepository = reportRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -85,16 +93,13 @@ public class UserService {
                 && !userRepository.existsByEmail(user.getIdentifier().toLowerCase())) {
             throw new NotFoundException("Email or Username does not exist");
         }
-        System.out.println("================================User with identifier " + user.getIdentifier().toLowerCase() + " is trying to log in");
         User currentUser = userRepository
                 .findByUsernameOrEmail(user.getIdentifier().toLowerCase(), user.getIdentifier().toLowerCase())
                 .orElseThrow(() -> new NotFoundException("User not found"));
-        System.out.println("User " + currentUser + "\n is trying to log in with status: " + currentUser.getStatus());
         if (!passwordEncoder.matches(user.getPassword(),
                 currentUser.getPassword())) {
             throw new UnauthorizedException("Invalid password");
         } else if (currentUser.getStatus() == Status.BANNED) {
-            System.out.println("User " + currentUser.getUsername() + " is banned");
             throw new UnauthorizedException("Your account is blocked");
         } else if (currentUser.getStatus() == Status.DELETED) {
             throw new UnauthorizedException("Your account is deleted");
@@ -196,5 +201,40 @@ public class UserService {
     public void deleteUser(User existingUser) {
         existingUser.setStatus(Status.DELETED);
         userRepository.save(existingUser);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public String reportUser(UUID reportedUserId, String reason, UUID reporterId) {
+        User reportedUser = getUserById(reportedUserId);
+        if (reportedUser == null) {
+            throw new NotFoundException("User not found");
+        }
+
+        User reporter = getUserById(reporterId);
+        if (reporter == null) {
+            throw new UnauthorizedException("Reporter not found");
+        }
+
+        if (reportedUser.getId().equals(reporter.getId())) {
+            throw new BadRequestException("You cannot report yourself");
+        }
+
+        Report existingReport = reportRepository.findByReportedUserAndReporter_Id(reportedUser, reporter.getId());
+        if (existingReport != null) {
+            throw new BadRequestException("You have already reported this user");
+        }
+
+        Report report = new Report();
+        report.setReportedUser(reportedUser);
+        report.setReporter(reporter);
+        report.setReason(reason);
+        reportRepository.save(report);
+
+        User admin = userRepository.findUserByRole(Role.ADMIN);
+        if (admin != null) {
+            notificationService.notifyAdmin(admin, null, reporter, Type.USER_REPORTED);
+        }
+
+        return "User reported successfully";
     }
 }

@@ -70,14 +70,16 @@ public class NotificationService {
     }
 
     public void notifyAdmin(User admin, Post post, User actor, Type type) {
-        if (post.getAuthor().getId().equals(actor.getId())) {
+        if (post != null && post.getAuthor().getId().equals(actor.getId())) {
             return;
         }
         Notification notification = new Notification();
         notification.setType(type);
         notification.setRecipient(admin);
         notification.setActor(actor);
-        notification.setPost(post);
+        if (post != null) {
+            notification.setPost(post);
+        }
         notification.setStatus(Status.UNREAD);
         notificationRepository.save(notification);
     }

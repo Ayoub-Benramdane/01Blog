@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { User } from '../../models/user.model';
 import { Post } from '../../models/post.model';
 import { Media } from '../../models/media.model';
@@ -24,7 +25,7 @@ import { FollowersComponent } from '../followers/followers';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, RouterModule, TimeAgoPipe, FollowersComponent],
+  imports: [CommonModule, RouterModule, FormsModule, TimeAgoPipe, FollowersComponent],
   templateUrl: './profile.html',
   styleUrls: ['./profile.css'],
 })
@@ -52,6 +53,13 @@ export class ProfileComponent implements OnInit {
   isFollowing: boolean = false;
   activeTab: string = 'posts';
   showMoreMenu: boolean = false;
+
+  // Report modal
+  showReportModal: boolean = false;
+  reportReason: string = '';
+  selectedReason: string = '';
+  customReason: string = '';
+  reportingLoading: boolean = false;
 
   @ViewChild('profileContent') profileContent!: ElementRef<HTMLElement>;
 
@@ -552,9 +560,87 @@ export class ProfileComponent implements OnInit {
   toggleMoreMenu() {
     this.showMoreMenu = !this.showMoreMenu;
   }
-  reportUser() {
-    console.log('Report user:', this.user()?.username);
+
+  openReportModal() {
+    this.showReportModal = true;
+    this.reportReason = '';
+    this.selectedReason = '';
+    this.customReason = '';
     this.showMoreMenu = false;
+  }
+
+  closeReportModal() {
+    this.showReportModal = false;
+    this.reportReason = '';
+    this.selectedReason = '';
+    this.customReason = '';
+    this.reportingLoading = false;
+  }
+
+  canSubmitReport(): boolean {
+    if (this.selectedReason === 'OTHER') {
+      return this.customReason.trim().length >= 10;
+    }
+    return this.selectedReason.trim().length > 0;
+  }
+
+  confirmReport() {
+    if (!this.canSubmitReport()) return;
+    this.reportingLoading = true;
+
+    const reason = this.selectedReason === 'OTHER' ? this.customReason : this.selectedReason;
+
+    this.dialog
+      .open({
+        title: 'Report User',
+        message: 'Are you sure you want to report this user? Our team will review it shortly.',
+        type: 'confirmation',
+        confirmText: 'Report',
+        cancelText: 'Cancel',
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          this.reportingLoading = false;
+          return;
+        }
+
+        const currentUser = this.user();
+        if (!currentUser) {
+          this.reportingLoading = false;
+          return;
+        }
+
+        this.userService.reportUser(currentUser.id, reason).subscribe({
+          next: () => {
+            this.snackBar.open('User reported successfully. Thank you for helping us keep our community safe.', '', {
+              duration: 4000,
+              panelClass: ['success-snackbar'],
+            });
+            this.closeReportModal();
+            this.cdr.detectChanges();
+          },
+          error: (err) => {
+            console.error('Error reporting user:', err);
+            this.reportingLoading = false;
+            
+            if (err.status === 400 && err.error?.includes('already reported')) {
+              this.snackBar.open('You have already reported this user.', '', {
+                duration: 3000,
+                panelClass: ['info-snackbar'],
+              });
+            } else {
+              this.snackBar.open(err.error?.message || 'Failed to report user. Please try again.', '', {
+                duration: 3000,
+                panelClass: ['error-snackbar'],
+              });
+            }
+          },
+        });
+      });
+  }
+
+  reportUser() {
+    this.openReportModal();
   }
   shareProfile() {
     const u = this.user();

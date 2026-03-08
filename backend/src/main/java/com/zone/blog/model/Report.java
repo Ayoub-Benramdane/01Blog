@@ -16,21 +16,23 @@ import lombok.Data;
 
 @Data
 @Entity
-@Table(name = "reports", uniqueConstraints = {
-        @UniqueConstraint(columnNames = { "user_id", "post_id" })
-})
+@Table(name = "reports")
 public class Report {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(nullable = false, updatable = false)
     private Long id;
 
-    @Column(unique = true, nullable = false, length = 150)
+    @Column(nullable = false, length = 150)
     private String reason;
 
     @ManyToOne
-    @JoinColumn(name = "post_id", nullable = false)
+    @JoinColumn(name = "post_id", nullable = true)
     private Post post;
+
+    @ManyToOne
+    @JoinColumn(name = "reported_user_id", nullable = true)
+    private User reportedUser;
 
     @ManyToOne
     @JoinColumn(name = "reporter_id", nullable = false)

@@ -7,4 +7,5 @@ public enum Type {
     NEW_COMMENT,
     NEW_FOLLOWER,
     POST_REPORTED,
+    USER_REPORTED,
 }

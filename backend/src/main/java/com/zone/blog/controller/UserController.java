@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.zone.blog.config.CustomUserDetails;
 import com.zone.blog.config.CustomUserDetailsService;
 import com.zone.blog.config.JwtService;
+import com.zone.blog.dto.request.ReportRequest;
 import com.zone.blog.dto.request.UpdateEmailRequest;
 import com.zone.blog.dto.request.UpdatePasswordRequest;
 import com.zone.blog.dto.request.UpdateUserInfoRequest;
@@ -289,5 +290,17 @@ public class UserController {
         postService.deletePostsByAuthorId(existingUser.getId());
         userService.deleteUser(existingUser);
         return ResponseEntity.ok("Account deleted successfully");
+    }
+
+    @PostMapping("report")
+    public ResponseEntity<String> reportUser(
+            @Valid @RequestBody ReportRequest reportRequest,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Unauthorized");
+        }
+
+        return ResponseEntity.ok(
+                userService.reportUser(reportRequest.getUserId(), reportRequest.getReason(), userDetails.getUserId()));
     }
 }
