@@ -374,10 +374,12 @@ export class HomeComponent implements OnInit {
     const lastCreatedAt = lastPost ? lastPost.createdAt : null;
 
     setTimeout(() => {
+      
       this.postService
-        .getAllPosts(this.currentUser()?.username ?? '', lastCreatedAt || undefined, this.pageSize)
-        .subscribe({
-          next: (data) => {
+      .getAllPosts(this.currentUser()?.username ?? '', lastCreatedAt || undefined, this.pageSize)
+      .subscribe({
+        next: (data) => {
+            console.log("hada: ", this.hasMore, data);
             const posts = (data as any).content || data;
 
             for (let post of posts) {
