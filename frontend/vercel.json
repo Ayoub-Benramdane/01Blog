@@ -1,4 +1,7 @@
 {
-  "builds": [{ "src": "dist/**", "use": "@vercel/static" }],
-  "routes": [{ "src": "/(.*)", "dest": "/dist/$1" }]
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/blog",
+  "devCommand": "npm run start",
+  "installCommand": "npm install",
+  "framework": "angular"
 }
